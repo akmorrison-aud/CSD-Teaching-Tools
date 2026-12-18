@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spot the Privacy Problem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly clinical teaching game — calm, clear, encouraging
+   IDEA: a privacy walkthrough of a clinic, room by room, with an auditor's clipboard
+   PICTURE: illustrated clinic scenes students click into; red rings mark what they caught
+   COLOUR and TYPE: deep red header band, charcoal ink, white; Lexend titles, Atkinson Hyperlegible body
+   LAYOUT: scene large on the left, clipboard panel on the right; stacks below 900px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141519);--ink:light-dark(#1d1f24,#ecebe8);--mute:light-dark(#5b5f69,#a9acb3);--card:light-dark(#f4f2ee,#1f2127);--line:light-dark(#dcd8d0,#33363e);--red:#ba0c2f;--redt:light-dark(#9e0a28,#ff8a9c);--ok:light-dark(#1f6f8b,#7cc6e0);--amber:light-dark(#9a5b00,#f2b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lexend,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+.top{background:var(--red);color:#fff;padding:clamp(22px,3vw,40px) max(5vw,16px) 22px}
+.top h1{font-size:clamp(30px,4.4vw,46px)}
+.top p{max-width:68ch;margin:10px 0 0;font-size:17px;color:#ffe9ec}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;padding:14px max(5vw,16px);border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button[aria-current=true]{border-color:var(--red);background:var(--red);color:#fff}
+.tabs button .n{opacity:.8;margin-left:6px;white-space:nowrap}
+button:focus-visible,.hs:focus-visible{outline:3px solid #2a7de1;outline-offset:3px}
+.game{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:24px;padding:22px max(5vw,16px) 8px;max-width:1340px}
+.stage{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#efe9df;align-self:start}
+.stage svg{display:block;width:100%;height:auto;cursor:crosshair}
+.stage svg text{font-family:"Atkinson Hyperlegible",system-ui,sans-serif}
+.hs{cursor:pointer}
+.panel{background:var(--card);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px;align-self:start}
+.panel h2{font-size:22px}
+.intro{margin:0;color:var(--mute);font-size:16px}
+.meter{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--red);transition:width .4s}
+.count{font-size:16px;margin:0}.count b{font-size:22px;font-family:Lexend,sans-serif}
+.hint{min-height:1.5em;margin:0;font-size:15px;color:var(--mute)}
+.fb{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;font-size:16px}
+.fb h3{font-size:19px;margin:4px 0 8px}.fb p{margin:0 0 8px}.fb p:last-child{margin:0}
+.tag{display:inline-block;font-weight:700;font-size:14px;padding:2px 10px;border-radius:99px;color:#fff;background:var(--red)}
+.tag.ok{background:#1f6f8b}.tag.rv{background:#9a5b00}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:inherit;font-size:16px;font-weight:700;min-height:44px;padding:8px 18px;border-radius:10px;border:2px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--redt)}
+.btn:disabled{opacity:.45;cursor:default}
+.results{padding:22px max(5vw,16px);max-width:1100px}
+.res-top{display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;align-items:center}
+.res-top h2{font-size:clamp(28px,3.6vw,40px)}
+.big{font:700 clamp(40px,6vw,60px)/1 Lexend,sans-serif;color:var(--redt);margin:8px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;margin-top:26px}
+.cols section{background:var(--card);border-radius:14px;padding:18px 20px}
+.cols h3{font-size:19px;margin-bottom:10px}
+.cols ul{margin:0;padding-left:20px}.cols li{margin:4px 0}
+.miss{color:var(--amber);font-weight:700}
+footer{padding:26px max(5vw,16px) 34px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);margin-top:26px}
+footer p{margin:4px 0;max-width:90ch}footer a{color:inherit}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.res-top{grid-template-columns:minmax(0,1fr)}.res-top svg{width:120px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Spot the Privacy Problem</h1>
+  <p>You're a graduate clinician at a fictional outpatient speech-language clinic (a HIPAA-covered entity). Walk through each room and click anything that puts a client's protected health information at risk. Some things look risky but are fine. Click those too, and you'll learn why.</p>
+</header>
+<nav class="tabs" id="tabs" aria-label="Rooms"></nav>
+<main>
+  <div class="game" id="game">
+    <div class="stage" id="stage"></div>
+    <aside class="panel" aria-live="polite">
+      <div>
+        <h2 id="sname"></h2>
+        <p class="intro" id="sintro"></p>
+      </div>
+      <div>
+        <p class="count"><b id="cnt">0</b> of <span id="tot">0</span> violations found in this room</p>
+        <div class="meter" aria-hidden="true"><i id="bar" style="width:0"></i></div>
+      </div>
+      <p class="hint" id="hint">Click anything in the scene that looks like a privacy problem.</p>
+      <div class="fb" id="fb"><p>Your notes on each item will appear here.</p></div>
+      <div class="btns">
+        <button class="btn ghost" id="reveal">Show what I missed</button>
+        <button class="btn" id="next">Next room</button>
+      </div>
+    </aside>
+  </div>
+  <div class="results" id="results" hidden></div>
+</main>
+<footer>
+  <p>Scenarios and names are fictional and simplified for teaching. In practice, follow your facility's policies and ask its privacy officer. In schools, student records generally fall under FERPA rather than HIPAA, but the same habits apply.</p>
+  <p>Designed by Alison Morrison, AuD, for CMSD 6170E, University of Georgia. Developed with the assistance of Claude (Anthropic). © 2026 Alison Morrison. Licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>.</p>
+</footer>
+<script>
+{
+const T=(x,y,lines,fs=12,o={})=>`<text x="${x}" y="${y}" font-size="${fs}" fill="${o.fill||'#1d1f24'}" font-weight="${o.w||400}" text-anchor="${o.a||'start'}">${lines.map((l,i)=>`<tspan x="${x}" dy="${i?fs*1.3:0}">${l}</tspan>`).join('')}</text>`;
+const P=(x,y,o={})=>{const sk=o.skin||'#c98d63',sh=o.shirt||'#4a6fa5',hr=o.hair||'#3a2a1e',pa=o.pants||'#33384a';
+ return `<g transform="translate(${x} ${y}) scale(${o.s||1})">${o.legs?`<rect x="-20" y="108" width="17" height="90" rx="6" fill="${pa}"/><rect x="3" y="108" width="17" height="90" rx="6" fill="${pa}"/><ellipse cx="-12" cy="199" rx="14" ry="6" fill="#222"/><ellipse cx="12" cy="199" rx="14" ry="6" fill="#222"/>`:''}<path d="M-30 118 Q-31 46 0 44 Q31 46 30 118 Z" fill="${sh}"/><rect x="-6" y="32" width="12" height="14" fill="${sk}"/><circle cx="0" cy="20" r="18" fill="${sk}"/><path d="M-19 19 Q-19 -2 0 -1 Q19 -2 19 19 Q13 6 0 7 Q-13 6 -19 19Z" fill="${hr}"/></g>`};
+const B=(x,y,w,h,lines,tx,ty,fs=13)=>{const cx=Math.min(Math.max(tx,x+26),x+w-26);return `<path d="M${cx-10} ${y+h-2} L${tx} ${ty} L${cx+10} ${y+h-2}Z" fill="#fff" stroke="#2b2d31" stroke-width="2" stroke-linejoin="round"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#fff" stroke="#2b2d31" stroke-width="2"/><rect x="${cx-9}" y="${y+h-4}" width="18" height="6" fill="#fff"/>${T(x+14,y+23,lines,fs)}`};
+const DEFS=`<defs><linearGradient id="gShade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/></linearGradient><linearGradient id="gDown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient><radialGradient id="gFace" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient><linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3ede2"/><stop offset="1" stop-color="#e3d9c7"/></linearGradient><linearGradient id="gFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbb995"/><stop offset="1" stop-color="#e0d2b6"/></linearGradient><linearGradient id="gWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a98058"/><stop offset="1" stop-color="#7d5a3a"/></linearGradient><linearGradient id="gScreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16466a"/><stop offset="1" stop-color="#0b2639"/></linearGradient><linearGradient id="gGlare" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="soft" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+const OL='rgba(40,28,20,.5)';
+const P2=(x,y,o={})=>{const sk=o.skin||'#c98d63',sh=o.shirt||'#4a6fa5',hc=o.hair||'#3a2a1e',pa=o.pants||'#3a4152',lk=o.look||0;
+ const st=`stroke="${OL}" stroke-width="1.2"`;
+ const tp=`<path d="M-17.5 -1 Q-19.5 -22 0 -21 Q19.5 -22 17.5 -1 Q14 -12 3 -13 Q-9 -10 -17.5 -1Z" fill="${hc}" ${st}/><path d="M-9 -16 Q0 -20 9 -17" stroke="#fff" stroke-opacity=".28" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+ const back=o.hs==='long'?`<path d="M-19 -4 Q-21 -24 0 -23 Q21 -24 19 -4 L22 34 Q0 40 -22 34Z" fill="${hc}" ${st}/>`:'';
+ const hair=o.hs==='bun'?`<circle cx="0" cy="-21" r="8.5" fill="${hc}" ${st}/>`+tp:o.hs==='curly'?[[-13,-8],[-7,-15],[0,-17],[7,-15],[13,-8],[-16,-1],[16,-1]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="7" fill="${hc}" ${st}/>`).join('')+`<path d="M-6 -17 q4 -3 8 0" stroke="#fff" stroke-opacity=".25" stroke-width="2" fill="none"/>`:tp;
+ const sy=o.seat?156:192;
+ const shadow=`<ellipse cx="0" cy="${sy}" rx="${o.seat?40:30}" ry="7" fill="#000" opacity=".18" filter="url(#soft)"/>`;
+ const shoe=(cx,cy)=>`<path d="M${cx-12} ${cy+3} q0 -9 9 -9 h5 q10 0 10 9z" fill="#2a2522"/><path d="M${cx-12} ${cy+3} h24" stroke="#6b625b" stroke-width="2"/>`;
+ const legs=o.seat?`<path d="M-24 90 h48 v18 a6 6 0 0 1 -6 6 h-36 a6 6 0 0 1 -6 -6z" fill="${pa}" ${st}/><path d="M-24 90 h48 v18 a6 6 0 0 1 -6 6 h-36 a6 6 0 0 1 -6 -6z" fill="url(#gDown)"/><path d="M0 93 V112" stroke="rgba(0,0,0,.2)" stroke-width="1.5"/><rect x="-20" y="108" width="15" height="44" rx="5" fill="${pa}" ${st}/><rect x="5" y="108" width="15" height="44" rx="5" fill="${pa}" ${st}/>${shoe(-13,153)}${shoe(13,153)}`
+  :`<rect x="-20" y="94" width="19" height="92" rx="6" fill="${pa}" ${st}/><rect x="1" y="94" width="19" height="92" rx="6" fill="${pa}" ${st}/><rect x="1" y="94" width="19" height="92" rx="6" fill="#000" opacity=".12"/><path d="M-10 140 q2 3 0 6 M11 142 q2 3 0 6" stroke="rgba(0,0,0,.2)" fill="none"/>${shoe(-11,188)}${shoe(12,188)}`;
+ const hand=(hx,hy)=>`<circle cx="${hx}" cy="${hy}" r="6" fill="${sk}" stroke="${OL}" stroke-width=".9"/><ellipse cx="${hx+(hx<0?3:-3)}" cy="${hy-3}" rx="2.2" ry="3" fill="${sk}" stroke="${OL}" stroke-width=".7"/>`;
+ const arm=(d,hx,hy)=>`<path d="${d}" stroke="${OL}" stroke-width="13.5" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${sh}" stroke-width="11" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#000" stroke-opacity=".08" stroke-width="5" fill="none" transform="translate(2 0)"/>${hand(hx,hy)}`;
+ const R=arm('M24 34 Q32 60 29 85',29,91);
+ const arms=o.arms==='lap'?arm('M-24 34 Q-31 72 -10 84',-7,88)+arm('M24 34 Q31 72 10 84',7,88)
+  :o.arms==='clip'?R+`<rect x="-15" y="44" width="30" height="38" rx="3" fill="#8a6440" ${st}/><rect x="-12" y="49" width="24" height="30" fill="#fff"/>${lines(-9,55,18,4,6,'#c9c3b8')}<rect x="-5" y="41" width="10" height="6" rx="2" fill="#b8bcc2"/>`+arm('M-24 34 Q-30 62 -6 66',-4,66)
+  :o.arms==='phone'?arm('M-24 34 Q-30 62 -8 62',-7,62)+arm('M24 34 Q30 62 8 62',7,62)+`<rect x="-10" y="42" width="20" height="32" rx="3" fill="#111"/><rect x="-8" y="45" width="16" height="25" fill="#8fd3f0"/>`+hand(-7,62)+hand(7,62):o.arms==='reach'?R+arm('M-24 34 Q-36 64 -64 70',-67,70):arm('M-24 34 Q-32 60 -29 85',-29,91)+R;
+ const tor='M-25 36 Q-26 27 -16 25 L16 25 Q26 27 25 36 L23 98 L-23 98Z';
+ const top=o.top==='scrub'?`<path d="M-9 25 L0 39 L9 25" fill="${sk}" stroke="rgba(0,0,0,.3)" stroke-width="2"/><rect x="-19" y="48" width="12" height="13" rx="2" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="1.5"/><path d="M-16 47 v-5" stroke="#2a5d8f" stroke-width="2"/>`
+  :o.top==='cardigan'?`<path d="M-8 25 L0 40 L8 25Z" fill="#f2ece2"/><path d="M0 40 V98" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>${[50,64,78,92].map(v=>`<circle cx="3" cy="${v}" r="1.6" fill="#e9dfcc"/>`).join('')}`
+  :o.top==='polo'?`<path d="M-9 24 L-1 32 L-3 38 Z M9 24 L1 32 L3 38Z" fill="rgba(255,255,255,.35)" stroke="rgba(0,0,0,.25)"/><circle cx="0" cy="40" r="1.3" fill="#fff"/><circle cx="0" cy="46" r="1.3" fill="#fff"/>`
+  :`<path d="M-8 25 Q0 33 8 25" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>`;
+ const ex=v=>`<ellipse cx="${v}" cy="0" rx="3.3" ry="3.7" fill="#fff"/><circle cx="${v+lk*.35}" cy=".5" r="2.2" fill="#3b2a1f"/><circle cx="${v+lk*.35+.8}" cy="-.5" r=".8" fill="#fff"/><path d="M${v-3.6} -1.2 Q${v} -4.8 ${v+3.6} -1.2" stroke="#2b1d14" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+ const face=`${ex(-6+lk)}${ex(6+lk)}<path d="M${-10+lk} -8 q4 -2.5 7.5 0 M${2.5+lk} -8 q4 -2.5 7.5 0" stroke="${hc}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M${lk+.5} 2 q2.6 3.6 -.4 5.2" stroke="rgba(0,0,0,.35)" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M${-5+lk} 9.5 Q${lk} 13.5 ${5+lk} 9.5" stroke="#7a3b30" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="${-10.5+lk}" cy="6" r="3.2" fill="#e46a6a" opacity=".22"/><circle cx="${10.5+lk}" cy="6" r="3.2" fill="#e46a6a" opacity=".22"/>`;
+ const extra=(o.glasses?`<g fill="rgba(255,255,255,.12)" stroke="#5a4a3a" stroke-width="1.4"><circle cx="${-6+lk}" cy="0" r="5.4"/><circle cx="${6+lk}" cy="0" r="5.4"/></g><path d="M${-.6+lk} 0 h1.2 M-11.5 -1 L-16 -2 M11.5 -1 L16 -2" stroke="#5a4a3a" stroke-width="1.4"/>`:'')
+  +(o.headset?`<path d="M-18 -2 Q0 -32 18 -2" stroke="#2b2b2e" stroke-width="3" fill="none"/><rect x="-22" y="-4" width="8" height="12" rx="3" fill="#2b2b2e"/><rect x="14" y="-4" width="8" height="12" rx="3" fill="#2b2b2e"/><path d="M-18 7 Q-16 15 -5 13" stroke="#2b2b2e" stroke-width="2" fill="none"/><circle cx="-4" cy="13" r="2" fill="#2b2b2e"/>`:'');
+ const badge=o.badge?`<path d="M-9 26 L0 54 L9 26" stroke="#ba0c2f" stroke-width="2.5" fill="none"/><rect x="-7" y="53" width="14" height="18" rx="2" fill="#fff" stroke="#999"/><rect x="-4" y="56" width="8" height="7" fill="#9fb3c8"/>`:'';
+ return `<g transform="translate(${x} ${y}) scale(${o.s||1})">${shadow}${back}${legs}<path d="${tor}" fill="${sh}" ${st}/><path d="${tor}" fill="url(#gShade)"/>${top}<rect x="-6" y="10" width="12" height="17" fill="${sk}"/><path d="M-6 19 h12 v6 h-12z" fill="rgba(0,0,0,.15)"/>${o.dino?`<path d="M-12 70 q4 -14 14 -12 q6 -10 12 -2 l-2 4 q-2 10 -8 12 l-2 6 h-4 l0 -5 h-6 l-1 5 h-4z" fill="#9be07a" stroke="rgba(0,0,0,.35)"/>`:''}${badge}${arms}<circle cx="-16.5" cy="2" r="4.2" fill="${sk}" ${st}/><circle cx="16.5" cy="2" r="4.2" fill="${sk}" ${st}/><circle cx="0" cy="0" r="17" fill="${sk}" ${st}/><circle cx="0" cy="0" r="17" fill="url(#gFace)"/>${face}${o.beard?`<path d="M-16 1 Q-16 19 0 20 Q16 19 16 1 Q13 11 0 12 Q-13 11 -16 1Z" fill="${hc}" ${st}/><path d="M${-4+lk} 10 Q${lk} 12.5 ${4+lk} 10" stroke="#f3d9c4" stroke-width="1.6" fill="none" stroke-linecap="round"/>`:''}${hair}${extra}</g>`};
+const CH=(x,y)=>`<g transform="translate(${x} ${y})"><ellipse cx="0" cy="157" rx="42" ry="6" fill="#000" opacity=".14" filter="url(#soft)"/><rect x="-33" y="28" width="66" height="78" rx="9" fill="#3f5a72" stroke="${OL}"/><rect x="-29" y="32" width="58" height="70" rx="7" fill="#5d7c97"/><rect x="-29" y="32" width="58" height="70" rx="7" fill="url(#gShade)"/><rect x="-37" y="98" width="74" height="15" rx="6" fill="#4a6683" stroke="${OL}"/><rect x="-37" y="98" width="74" height="6" rx="3" fill="#fff" opacity=".12"/><rect x="-32" y="113" width="5" height="43" fill="#8f979f"/><rect x="27" y="113" width="5" height="43" fill="#8f979f"/><rect x="-31" y="113" width="1.5" height="43" fill="#fff" opacity=".5"/><rect x="28" y="113" width="1.5" height="43" fill="#fff" opacity=".5"/></g>`;
+const H=(id,label,inner)=>`<g class="hs" data-id="${id}" tabindex="0" role="button" aria-label="${label}">${inner}</g>`;
+const lines=(x,y,w,n,gap=9,c='#d4cdc1')=>Array.from({length:n},(_,i)=>`<rect x="${x}" y="${y+i*gap}" width="${i===n-1?w*.6:w}" height="4" rx="2" fill="${c}"/>`).join('');
+
+const S=[
+{name:'Front desk',intro:'The waiting room on a busy Monday morning.',
+ draw:()=>{
+ const tiles=Array.from({length:10},(_,i)=>`<path d="M${-120+i*110} 500 L${-10+i*90} 334" stroke="rgba(80,60,30,.12)" stroke-width="1.5"/>`).join('')+[352,378,410,452].map(y=>`<path d="M0 ${y} H800" stroke="rgba(80,60,30,.12)" stroke-width="1.5"/>`).join('');
+ const blinds=Array.from({length:10},(_,i)=>`<rect x="166" y="${68+i*11}" width="118" height="7" fill="#f6f4ef"/><rect x="166" y="${73+i*11}" width="118" height="2" fill="#d8d3c8"/>`).join('');
+ const top=x=>272-20*(x-440)/352;
+ const panels=[500,570,640,710].map(x=>`<path d="M${x} ${top(x)+14} V${top(x)+108}" stroke="rgba(0,0,0,.22)" stroke-width="2.5"/><path d="M${x+3} ${top(x)+14} V${top(x)+108}" stroke="rgba(255,255,255,.16)" stroke-width="1.5"/>`).join('');
+ const grain=[300,318,336,352].map((y,i)=>`<path d="M${448+i*14} ${y} q60 -6 120 -8 t140 -10 t80 -5" stroke="rgba(60,35,15,.14)" fill="none" stroke-width="1.2"/>`).join('');
+ const rows=[['Ana Ruiz','Aphasia','8:52'],['Marcus Lee','Swallow study','8:58'],['Raj Patel','Autism eval','9:05'],['Linda Brooks','Hearing aids','9:07'],['Jae Kim','Voice therapy','9:12']];
+ const ticks=Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<path d="M${336+Math.sin(a)*15} ${72-Math.cos(a)*15} L${336+Math.sin(a)*18} ${72-Math.cos(a)*18}" stroke="#5e564b" stroke-width="${i%3?1:2}"/>`}).join('');
+ const leaf=(cx,cy,r,c)=>`<g transform="rotate(${r} ${cx} ${cy})"><ellipse cx="${cx}" cy="${cy}" rx="7.5" ry="17" fill="${c}" stroke="#2f5a33" stroke-width="1"/><path d="M${cx} ${cy-15} V${cy+15}" stroke="#2f5a33" stroke-opacity=".5"/></g>`;
+ return `${DEFS}<rect width="800" height="334" fill="url(#gWall)"/><rect y="248" width="800" height="80" fill="#dccfb7"/><rect y="244" width="800" height="6" fill="#c4b393"/><rect width="800" height="10" fill="#d6ccbc"/><rect x="110" y="10" width="110" height="7" rx="2" fill="#fffdf6"/><rect x="520" y="10" width="110" height="7" rx="2" fill="#fffdf6"/>
+ <rect y="334" width="800" height="166" fill="url(#gFloor)"/>${tiles}<rect y="326" width="800" height="9" fill="#9c8b70"/><rect y="326" width="800" height="2" fill="#fff" opacity=".25"/>
+ <path d="M166 180 L284 180 L380 470 L200 470Z" fill="#fff" opacity=".13"/>
+ <rect x="157" y="59" width="136" height="128" fill="#fff" stroke="#b3a690" stroke-width="1"/><rect x="161" y="63" width="128" height="120" fill="#a9d2ea"/><rect x="166" y="68" width="118" height="110" fill="#bfe0f2"/>${blinds}<path d="M278 68 V156" stroke="#c9c2b4" stroke-width="1.5"/><circle cx="278" cy="158" r="2.5" fill="#c9c2b4"/><rect x="151" y="184" width="148" height="7" rx="2" fill="#f7f3ec" stroke="#b3a690"/>
+ <circle cx="336" cy="72" r="22" fill="#fff" stroke="#5e564b" stroke-width="3.5"/>${ticks}<path d="M336 72 V60 M336 72 L345 77" stroke="#2b2d31" stroke-width="2.5" stroke-linecap="round"/><circle cx="336" cy="72" r="2" fill="#ba0c2f"/>
+ <rect x="22" y="110" width="112" height="226" fill="#6e5238"/><rect x="30" y="118" width="96" height="218" fill="#fbf7ef"/><rect x="30" y="300" width="96" height="36" fill="#e7dccb"/><path d="M30 118 L10 127 V346 L30 336Z" fill="#a07c57" stroke="${OL}"/><path d="M14 140 L26 135 V215 L14 221Z M14 238 L26 233 V320 L14 326Z" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1.5"/><circle cx="17" cy="232" r="2.5" fill="#e0c27a"/>
+ ${H('ok-call','Clinician in the doorway',P2(80,160,{shirt:'#3a8295',skin:'#8d5a3b',hair:'#1d1410',hs:'bun',arms:'clip',badge:1,top:'scrub',pants:'#3a8295'})+B(14,34,198,58,["Ana? We're ready","for you!"],84,134))}
+ ${H('ok-npp','Framed notice on the wall',`<rect x="380" y="150" width="60" height="78" fill="#5e4c38" stroke="${OL}"/><rect x="384" y="154" width="52" height="70" fill="#f3efe7"/><rect x="388" y="158" width="44" height="62" fill="#fff"/>${T(410,169,["Notice of","Privacy","Practices"],7.5,{w:700,a:'middle'})}${lines(393,196,34,3,7,'#d2ccc0')}<rect x="384" y="154" width="52" height="30" fill="url(#gGlare)"/>`)}
+ <ellipse cx="418" cy="334" rx="22" ry="5" fill="#000" opacity=".16" filter="url(#soft)"/>
+ <path d="M418 300 Q402 272 404 250 M418 300 Q421 266 430 244 M418 300 Q436 280 444 266" stroke="#3e6b3f" stroke-width="3" fill="none"/>${leaf(404,252,-15,'#5f8f58')}${leaf(430,246,18,'#4f7d4a')}${leaf(444,268,52,'#6a9a5f')}${leaf(410,276,-50,'#57864f')}
+ <path d="M402 300 h32 l-4 34 h-24z" fill="#b3612e" stroke="${OL}"/><rect x="400" y="297" width="36" height="7" rx="2" fill="#c7743f"/><path d="M405 304 l2 28" stroke="#fff" stroke-opacity=".2" stroke-width="3"/>
+ <rect x="688" y="0" width="2" height="104" fill="#8a8a8a"/><rect x="778" y="0" width="2" height="104" fill="#8a8a8a"/><rect x="678" y="102" width="112" height="27" rx="6" fill="#24505e" stroke="${OL}"/><rect x="678" y="102" width="112" height="10" rx="5" fill="#fff" opacity=".1"/>${T(734,121,["Check-in"],13,{fill:'#fff',a:'middle',w:700})}
+ ${H('v-announce','Receptionist speaking',`<rect x="588" y="176" width="60" height="90" rx="10" fill="#2f3540" stroke="${OL}"/><rect x="592" y="180" width="52" height="40" rx="8" fill="#fff" opacity=".07"/>`+P2(618,160,{shirt:'#7b4f9d',skin:'#f0c9a5',hair:'#a0522d',hs:'long',arms:'reach',look:-3,headset:1})+B(446,16,348,78,["Mr. Patel, can you come up here for a moment?","Your insurance denied the claim for your","son's autism evaluation."],614,132))}
+ ${H('v-monitor','Computer monitor behind the counter',`<path d="M440 138 L430 143 V234 L440 236Z" fill="#3a3a3f"/><g transform="matrix(0.72 0.16 0 1 440 138)"><rect width="170" height="98" rx="5" fill="#1f1f22"/><rect x="6" y="6" width="158" height="82" fill="url(#gScreen)"/>${T(13,23,["Today's schedule"],11,{fill:'#9fd3ff',w:700})}${T(13,41,["9:00  M. Lee · dysphagia","9:30  A. Ruiz · aphasia eval","10:00 J. Kim · voice tx"],10.5,{fill:'#fff'})}<path d="M6 6 H90 L40 88 H6Z" fill="url(#gGlare)"/><circle cx="85" cy="93" r="1.5" fill="#6de08f"/><rect x="75" y="98" width="20" height="18" fill="#2a2a2e"/></g>`)}
+ <path d="M436 396 L796 376 L800 392 L436 412Z" fill="#000" opacity=".12" filter="url(#soft)"/>
+ <path d="M440 272 L792 252 L792 378 L440 398Z" fill="url(#gWood)" stroke="${OL}"/>${grain}${panels}<path d="M440 384 L792 364 L792 378 L440 398Z" fill="#5e432b"/><path d="M434 270 L798 249 L802 240 L444 260Z" fill="#e2cfb0" stroke="${OL}"/><path d="M434 270 L798 249 L798 255 L434 276Z" fill="#b99b78"/><path d="M446 261 L800 241" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"/>
+ <rect x="500" y="232" width="13" height="26" rx="3" fill="#cfe7f2" stroke="${OL}"/><rect x="502" y="226" width="9" height="7" fill="#3a8295"/><rect x="502" y="241" width="9" height="9" fill="#fff" opacity=".8"/>
+ ${H('v-signin','Sign-in clipboard on the counter',`<g transform="rotate(-3 722 204)"><rect x="650" y="144" width="146" height="118" rx="6" fill="#8a6440" stroke="${OL}"/><rect x="650" y="144" width="146" height="118" rx="6" fill="url(#gShade)"/><rect x="656" y="155" width="134" height="101" fill="#000" opacity=".12" transform="translate(1.5 1.5)"/><rect x="656" y="155" width="134" height="101" fill="#fff"/><rect x="704" y="139" width="38" height="13" rx="3" fill="#b8bcc2" stroke="#7d8288"/><rect x="708" y="141" width="30" height="3" rx="1" fill="#fff" opacity=".6"/>${T(723,169,["PLEASE SIGN IN"],8.5,{w:700,a:'middle'})}${T(660,181,["Name"],7,{fill:'#666'})}${T(710,181,["Reason for visit"],7,{fill:'#666'})}${T(786,181,["Time"],7,{fill:'#666',a:'end'})}<path d="M659 184 H787" stroke="#aaa"/>${rows.map(([n,r,t],i)=>T(660,195+i*12.5,[n],7.6,{fill:'#1f3f9a'})+T(710,195+i*12.5,[r],7.6,{fill:'#1f3f9a'})+T(786,195+i*12.5,[t],7.6,{fill:'#1f3f9a',a:'end'})+`<path d="M659 ${198+i*12.5} H787" stroke="#e3e3e3"/>`).join('')}</g>`)}
+ ${[195,285,375].map(x=>CH(x,270)).join('')}<rect x="160" y="378" width="250" height="6" rx="2" fill="#6f7a85"/>
+ ${P2(195,270,{seat:1,shirt:'#2f6b4f',skin:'#8a5a3c',hair:'#1b1b1b',hs:'short',arms:'lap',look:3,pants:'#3b3f4a',top:'polo'})}
+ ${P2(285,308,{seat:1,s:.62,shirt:'#e0a526',skin:'#8a5a3c',hair:'#1b1b1b',hs:'curly',arms:'lap',pants:'#4a6fa5'})}<rect x="273" y="355" width="24" height="17" rx="2" fill="#d6453d" stroke="${OL}"/><path d="M285 355 V372" stroke="#fff" stroke-width="1.5"/><circle cx="280" cy="362" r="3" fill="#f2c14e"/>
+ ${P2(375,270,{seat:1,shirt:'#8c5a8f',skin:'#f1cfae',hair:'#d2d2d2',hs:'bun',arms:'lap',glasses:1,pants:'#5a5550',top:'cardigan'})}`},
+ items:[
+ {id:'v-monitor',k:'v',title:'Schedule visible to the waiting room',why:'The monitor is angled toward the receptionist, but anyone in the waiting area can still read client names <em>with their diagnoses</em>.',fix:'Position screens so only staff can see them, add a privacy filter, and show only what the front desk needs.'},
+ {id:'v-announce',k:'v',title:'Diagnosis and billing announced aloud',why:'Asking Mr. Patel to come to the desk was the right instinct, but she announced the details before he got there. Everyone in the waiting room just heard about his son\'s autism evaluation and the denied claim. Incidental overhearing is only permitted when reasonable safeguards are in place.',fix:'Ask him to come up, then share the details quietly at the desk or in a private space, or call him later.'},
+ {id:'v-signin',k:'v',title:'Sign-in sheet that asks for the reason for the visit',why:'Sign-in sheets are allowed, and so is seeing other clients\' names on them. But this sheet asks everyone to write why they\'re here. Anyone who signs in can read that Ana Ruiz has aphasia and that the Patels are here for an autism evaluation.',fix:'Limit sign-in sheets to name and arrival time (and the provider, if needed), or use peel-off labels or a check-in kiosk. Collect the reason for the visit privately.'},
+ {id:'ok-npp',k:'ok',title:'Notice of Privacy Practices posted',why:'This is required, not a problem. Providers must give clients a Notice of Privacy Practices and post it prominently where care is delivered.'},
+ {id:'ok-call',k:'ok',title:'Calling a client by first name',why:'Calling names in the waiting room is a permitted incidental disclosure. Using only a first name is a nice extra courtesy.'}]},
+
+{name:'Hallway & therapy room',intro:'Between sessions on the clinic floor.',
+ draw:()=>{
+ const tiles=(x0,x1,c)=>Array.from({length:7},(_,i)=>`<path d="M${x0-80+i*90} 500 L${x0+i*72} 334" stroke="${c}" stroke-width="1.5"/>`).join('')+[352,380,414,458].map(y=>`<path d="M${x0} ${y} H${x1}" stroke="${c}" stroke-width="1.5"/>`).join('');
+ const wc=(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-24" y="26" width="48" height="66" rx="6" fill="#b07a4a" stroke="${OL}"/><rect x="-18" y="32" width="36" height="12" rx="3" fill="#c48d5a"/><rect x="-26" y="92" width="52" height="10" rx="3" fill="#9a683c" stroke="${OL}"/><rect x="-22" y="102" width="5" height="52" fill="#8a5c34"/><rect x="17" y="102" width="5" height="52" fill="#8a5c34"/></g>`;
+ return `${DEFS}<defs><linearGradient id="gRoom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3eef3"/><stop offset="1" stop-color="#cfdfe7"/></linearGradient><linearGradient id="gVinyl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9bfbe"/><stop offset="1" stop-color="#d3d8d6"/></linearGradient></defs>
+ <rect width="446" height="334" fill="url(#gWall)"/><rect y="248" width="446" height="80" fill="#dccfb7"/><rect y="244" width="446" height="6" fill="#c4b393"/>
+ <rect x="446" width="354" height="334" fill="url(#gRoom)"/><rect x="446" y="248" width="354" height="80" fill="#c3d6df"/><rect x="446" y="244" width="354" height="6" fill="#a9c0cb"/>
+ <rect width="800" height="10" fill="#d6ccbc"/><rect x="60" y="10" width="110" height="7" rx="2" fill="#fffdf6"/><rect x="560" y="10" width="110" height="7" rx="2" fill="#fffdf6"/>
+ <rect y="334" width="446" height="166" fill="url(#gFloor)"/>${tiles(0,446,'rgba(80,60,30,.12)')}<rect x="446" y="334" width="354" height="166" fill="url(#gVinyl)"/>${tiles(446,800,'rgba(0,0,0,.07)')}
+ <rect y="326" width="446" height="9" fill="#9c8b70"/><rect x="446" y="326" width="354" height="9" fill="#8fa3ad"/>
+ <rect x="436" width="18" height="500" fill="#b4aa9a" stroke="${OL}"/><rect x="438" width="4" height="500" fill="#fff" opacity=".3"/>
+ <rect x="296" y="186" width="14" height="30" rx="3" fill="#f4f4f4" stroke="${OL}"/><rect x="299" y="200" width="8" height="10" rx="1" fill="#7fc3d9"/>
+ ${H('v-hall','Two clinicians talking in the hallway',P2(100,150,{shirt:'#3a8295',pants:'#3a8295',top:'scrub',hs:'long',hair:'#7a4a24',skin:'#f1cfae',arms:'clip',badge:1,look:3})+P2(182,154,{shirt:'#c25b7a',pants:'#c25b7a',top:'scrub',hs:'short',skin:'#8d5a3b',hair:'#1d1410',badge:1,look:-3})+B(14,20,330,62,["Jake Miller's swallow study came back.","He's aspirating thin liquids again."],148,126))}
+ ${P2(264,170,{shirt:'#6b7f3a',pants:'#b9a47e',top:'polo',hs:'short',hair:'#9a9a9a',skin:'#f1cfae',glasses:1,look:-4})}
+ ${H('ok-door','Closed door with a sign',`<rect x="318" y="110" width="108" height="226" fill="#6e5238" stroke="${OL}"/><rect x="326" y="118" width="92" height="218" fill="#a17c57"/><rect x="326" y="118" width="92" height="218" fill="url(#gShade)"/><rect x="334" y="128" width="76" height="80" rx="2" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="2"/><rect x="334" y="222" width="76" height="104" rx="2" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="2"/><rect x="398" y="226" width="16" height="5" rx="2" fill="#d8bf7a" stroke="${OL}"/><circle cx="402" cy="228" r="4" fill="#e0c27a" stroke="${OL}"/><rect x="338" y="148" width="68" height="50" rx="4" fill="#fff" stroke="${OL}"/>${T(372,166,["Session in","progress —","please knock"],9.5,{a:'middle',w:700})}`)}
+ ${H('v-doorchart','Chart in the holder on the door',`<rect x="342" y="236" width="56" height="80" rx="3" fill="#cfe3ea" opacity=".55" stroke="#8fa9b3"/><path d="M346 244 h20 l5 5 h24 v62 h-49z" fill="#e8c77a" stroke="${OL}"/><rect x="349" y="252" width="44" height="54" fill="#fff"/>${T(352,264,["RUIZ, ANA"],7.5,{w:700})}${T(352,276,["DOB 03/14/52","Dx: aphasia"],6.8)}${lines(352,292,36,2,6,'#d4cdc1')}<rect x="342" y="236" width="56" height="26" fill="url(#gGlare)"/>`)}
+ ${H('v-trash','Trash can',`<ellipse cx="64" cy="476" rx="46" ry="7" fill="#000" opacity=".18" filter="url(#soft)"/><g transform="rotate(-12 66 370)"><rect x="28" y="320" width="80" height="74" fill="#fff" stroke="#aaa"/>${T(34,338,["EVALUATION","REPORT","Sofia P., age 6"],9.5,{w:700})}${lines(34,374,60,2,7,'#d4cdc1')}</g><path d="M28 334 q-6 22 4 50" fill="#f2eee6" stroke="#bbb"/><path d="M22 392 H108 L100 474 H30Z" fill="#6d7378" stroke="${OL}"/><path d="M22 392 H108 L100 474 H30Z" fill="url(#gShade)"/><rect x="18" y="386" width="94" height="10" rx="3" fill="#596066" stroke="${OL}"/>${[44,64,84].map(v=>`<path d="M${v} 402 V466" stroke="rgba(0,0,0,.18)" stroke-width="2"/>`).join('')}`)}
+ ${H('v-board','Whiteboard in the therapy room',`<rect x="468" y="36" width="214" height="136" rx="4" fill="#fff" stroke="#8a9aa3" stroke-width="5"/><rect x="471" y="39" width="208" height="40" fill="url(#gGlare)"/><rect x="520" y="172" width="110" height="7" rx="2" fill="#8a9aa3"/><rect x="560" y="167" width="20" height="5" rx="2" fill="#2a5db0"/>${T(482,62,["Emma T."],15,{fill:'#1e4fa0',w:700})}<path d="M566 47 l3 6 6 1 -4.5 4 1 6 -5.5 -3 -5.5 3 1 -6 -4.5 -4 6 -1z" fill="#f2b705"/>${T(482,86,["/r/ initial words: 80%","Next: /r/ in phrases","Home: 5 min/day"],12.5,{fill:'#1e4fa0',w:700})}`)}
+ <rect x="696" y="96" width="98" height="8" rx="2" fill="#9a683c" stroke="${OL}"/><rect x="704" y="70" width="12" height="26" fill="#d6453d"/><rect x="717" y="74" width="10" height="22" fill="#2a7de1"/><rect x="728" y="68" width="13" height="28" fill="#f2b705"/><rect x="752" y="80" width="16" height="16" fill="#3aa36b" stroke="${OL}"/><rect x="770" y="80" width="16" height="16" fill="#e07a3a" stroke="${OL}"/><rect x="761" y="64" width="16" height="16" fill="#7b4f9d" stroke="${OL}"/>
+ ${H('ok-cabinet','File cabinet',`<ellipse cx="749" cy="356" rx="48" ry="6" fill="#000" opacity=".18" filter="url(#soft)"/><rect x="704" y="190" width="90" height="164" rx="3" fill="#7d8a93" stroke="${OL}"/><rect x="704" y="190" width="90" height="164" rx="3" fill="url(#gShade)"/>${[0,1,2].map(i=>`<rect x="710" y="${198+i*51}" width="78" height="45" rx="2" fill="#95a2aa" stroke="rgba(0,0,0,.2)"/><rect x="728" y="${228+i*51}" width="30" height="6" rx="3" fill="#555c62"/>${i?`<rect x="730" y="${206+i*51}" width="26" height="10" fill="#f4f4f4" stroke="#888"/>`:''}`).join('')}<rect x="714" y="203" width="56" height="14" fill="#fff" stroke="#777"/>${T(742,213,["CLIENT FILES"],7.5,{a:'middle',w:700})}<rect x="773" y="203" width="10" height="20" rx="2" fill="#5d646a" stroke="${OL}"/><path d="M774 228 v-6 a5 5 0 0 1 10 0 v6" fill="none" stroke="#a7adb3" stroke-width="3"/><rect x="769" y="226" width="20" height="18" rx="3" fill="#e2b33c" stroke="${OL}"/><rect x="771" y="228" width="16" height="5" rx="2" fill="#fff" opacity=".35"/><circle cx="779" cy="236" r="2" fill="#5a4a1a"/><path d="M779 237 v4" stroke="#5a4a1a" stroke-width="1.5"/>`)}
+ ${wc(548,262)}${wc(628,262)}
+ ${P2(548,262,{seat:1,shirt:'#2f4f7f',pants:'#4b4f58',top:'polo',hs:'short',hair:'#3a2a1e',skin:'#e0ae86',beard:1,look:3})}
+ ${P2(628,300,{seat:1,s:.62,shirt:'#3a7bd5',pants:'#5a5550',hs:'short',hair:'#3a2a1e',skin:'#e0ae86',look:-2,dino:1})}
+ ${B(470,184,214,40,["Leo, sit next to me, buddy!"],546,236)}
+ <rect x="490" y="330" width="220" height="12" rx="3" fill="#c48d5a" stroke="${OL}"/><rect x="490" y="330" width="220" height="4" rx="2" fill="#fff" opacity=".25"/><rect x="500" y="342" width="8" height="84" fill="#9a683c"/><rect x="692" y="342" width="8" height="84" fill="#9a683c"/>
+ <g transform="rotate(-6 560 326)"><rect x="540" y="318" width="22" height="14" rx="2" fill="#fff" stroke="${OL}"/><circle cx="551" cy="325" r="4" fill="#e07a3a"/></g><rect x="568" y="318" width="22" height="14" rx="2" fill="#fff" stroke="${OL}"/><rect x="574" y="321" width="10" height="8" fill="#3aa36b"/>
+ <rect x="640" y="316" width="30" height="12" rx="3" fill="#d6453d" stroke="${OL}"/><rect x="660" y="309" width="11" height="9" rx="2" fill="#d6453d" stroke="${OL}"/><circle cx="647" cy="329" r="4" fill="#333"/><circle cx="665" cy="329" r="4" fill="#333"/>`},
+ items:[
+ {id:'v-hall',k:'v',title:'Case discussion in a public hallway',why:'Two clinicians are discussing a client by full name, along with his swallow study results, where a visitor can hear every word.',fix:'Move case talk to a private office. When you consult in shared spaces, keep your voice down and leave out identifying details.'},
+ {id:'v-doorchart',k:'v',title:'Chart facing out in the door holder',why:'Door chart holders are common, but this chart faces the hallway. Anyone walking by can read Ana Ruiz\'s name, date of birth, and diagnosis.',fix:'Turn charts to face the door, use holders with a privacy cover, or keep charts with you.'},
+ {id:'v-board',k:'v',title:'Previous client\'s information left on the board',why:'Leo and his dad can read another client\'s name, her speech targets, and how she performed.',fix:'Erase boards between sessions, and use no names at all (or initials only) when you write session plans.'},
+ {id:'v-trash',k:'v',title:'Evaluation report in the regular trash',why:'Paper containing PHI has to be destroyed so it can\'t be read or put back together. Anyone emptying this can could read it.',fix:'Use the locked shred bin or a shredder for anything with client information.'},
+ {id:'ok-door',k:'ok',title:'Closed door during a session',why:'Holding sessions behind a closed door is a reasonable safeguard, and the sign itself doesn\'t identify who is inside.'},
+ {id:'ok-cabinet',k:'ok',title:'Locked file cabinet',why:'Locked storage for paper records is exactly the kind of physical safeguard HIPAA expects.'}]},
+
+{name:'Clinician office',intro:'Your supervisor stepped out for coffee a few minutes ago.',
+ draw:()=>{
+ const tiles=Array.from({length:10},(_,i)=>`<path d="M${-120+i*110} 500 L${-10+i*90} 334" stroke="rgba(0,0,0,.06)" stroke-width="1.5"/>`).join('')+[354,384,420,464].map(y=>`<path d="M0 ${y} H800" stroke="rgba(0,0,0,.06)" stroke-width="1.5"/>`).join('');
+ const blinds=Array.from({length:8},(_,i)=>`<rect x="40" y="${48+i*12}" width="120" height="7" fill="#f6f4ef"/><rect x="40" y="${53+i*12}" width="120" height="2" fill="#d8d3c8"/>`).join('');
+ const binders=['#2a5d8f','#ba0c2f','#3aa36b','#f2b705','#7b4f9d','#2a5d8f','#e07a3a'].map((c,i)=>`<rect x="${352+i*16}" y="${62+(i%3)}" width="14" height="${36-(i%3)}" rx="1.5" fill="${c}" stroke="${OL}"/><rect x="${355+i*16}" y="72" width="8" height="10" fill="#fff" opacity=".8"/>`).join('');
+ return `${DEFS}<defs><linearGradient id="gOffice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef0f3"/><stop offset="1" stop-color="#dde1e7"/></linearGradient><linearGradient id="gCarpet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa3ad"/><stop offset="1" stop-color="#b6bec6"/></linearGradient><radialGradient id="gLamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3c4" stop-opacity=".7"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient></defs>
+ <rect width="800" height="334" fill="url(#gOffice)"/><rect width="800" height="10" fill="#d0d4da"/><rect y="334" width="800" height="166" fill="url(#gCarpet)"/>${tiles}<rect y="326" width="800" height="9" fill="#8d96a0"/><rect y="326" width="800" height="2" fill="#fff" opacity=".3"/>
+ <path d="M40 150 L160 150 L250 470 L90 470Z" fill="#fff" opacity=".12"/>
+ <rect x="30" y="36" width="140" height="122" fill="#fff" stroke="#a9b0b8"/><rect x="35" y="41" width="130" height="112" fill="#bfe0f2"/><path d="M35 120 q30 -20 60 -6 t70 -12 V153 H35Z" fill="#9cc98f" opacity=".7"/>${blinds}<rect x="24" y="156" width="152" height="7" rx="2" fill="#f7f7f7" stroke="#a9b0b8"/>
+ <rect x="196" y="48" width="58" height="44" fill="#3b3530" stroke="${OL}"/><rect x="200" y="52" width="50" height="36" fill="#fbf8f1"/>${lines(206,60,38,3,7,'#c9c1b0')}<circle cx="238" cy="80" r="5" fill="#d4a63a"/><rect x="264" y="48" width="58" height="44" fill="#3b3530" stroke="${OL}"/><rect x="268" y="52" width="50" height="36" fill="#fbf8f1"/>${lines(274,60,38,3,7,'#c9c1b0')}<circle cx="306" cy="80" r="5" fill="#d4a63a"/>
+ <rect x="344" y="98" width="128" height="8" rx="2" fill="#9a683c" stroke="${OL}"/>${binders}<path d="M462 98 v-24 l8 -2 v26" fill="#4f7d4a"/>
+ <ellipse cx="90" cy="436" rx="70" ry="7" fill="#000" opacity=".15" filter="url(#soft)"/><rect x="22" y="300" width="138" height="12" fill="#7a5a3e" stroke="${OL}"/><rect x="22" y="300" width="138" height="4" fill="#fff" opacity=".2"/><rect x="32" y="312" width="8" height="122" fill="#6a4c33"/><rect x="142" y="312" width="8" height="122" fill="#6a4c33"/>
+ ${H('ok-laptop','Laptop on the side table',`<rect x="48" y="222" width="88" height="70" rx="5" fill="#2b2f36" stroke="${OL}"/><rect x="54" y="228" width="76" height="58" fill="#25405e"/><rect x="54" y="228" width="76" height="58" fill="url(#gGlare)"/><rect x="85" y="248" width="14" height="12" rx="2" fill="#fff"/><path d="M87 249 v-5 a5 5 0 0 1 10 0 v5" fill="none" stroke="#fff" stroke-width="2"/>${T(92,276,["Locked"],9.5,{fill:'#fff',a:'middle'})}<path d="M36 292 H148 L156 300 H28Z" fill="#a3a9b1" stroke="${OL}"/><rect x="80" y="294" width="24" height="3" rx="1" fill="#7d838b"/>`)}
+ <ellipse cx="380" cy="470" rx="200" ry="9" fill="#000" opacity=".16" filter="url(#soft)"/>
+ <rect x="186" y="292" width="388" height="10" fill="#9a7550"/><rect x="182" y="300" width="396" height="14" fill="#7a5a3e" stroke="${OL}"/><rect x="182" y="300" width="396" height="4" fill="#fff" opacity=".18"/><rect x="196" y="314" width="250" height="90" fill="#6f5139" opacity=".55"/><rect x="190" y="314" width="10" height="152" fill="#6a4c33"/><rect x="470" y="314" width="100" height="152" fill="#7a5a3e" stroke="${OL}"/>${[0,1,2].map(i=>`<rect x="476" y="${322+i*46}" width="88" height="40" rx="2" fill="#86664a" stroke="rgba(0,0,0,.2)"/><rect x="506" y="${338+i*46}" width="28" height="5" rx="2" fill="#d8bf7a"/>`).join('')}
+ <rect x="198" y="262" width="26" height="32" rx="4" fill="#ba0c2f" stroke="${OL}"/><path d="M224 270 q10 2 0 16" fill="none" stroke="#ba0c2f" stroke-width="3.5"/><rect x="200" y="264" width="6" height="26" rx="2" fill="#fff" opacity=".25"/><path d="M205 256 q-4 -5 0 -9 q4 -5 0 -9 M215 256 q-4 -5 0 -9 q4 -5 0 -9" fill="none" stroke="#a9a9a9" stroke-width="2" stroke-linecap="round"/>
+ <ellipse cx="490" cy="294" rx="60" ry="12" fill="url(#gLamp)"/><ellipse cx="530" cy="294" rx="18" ry="4" fill="#33383f"/><path d="M530 292 L548 236 L508 214" stroke="#33383f" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M490 206 L522 212 L512 236 L482 226Z" fill="#2a5d8f" stroke="${OL}"/>
+ <path d="M266 290 H414 L420 297 H260Z" fill="#d7dbe0" stroke="${OL}"/>${Array.from({length:3},(_,r)=>`<path d="M${270+r*2} ${292+r*2} H${410-r*2}" stroke="#a3aab2" stroke-dasharray="6 2" stroke-width="1.5"/>`).join('')}<ellipse cx="440" cy="293" rx="8" ry="5" fill="#d7dbe0" stroke="${OL}"/>
+ ${H('v-screen','Desktop monitor',`<rect x="236" y="118" width="224" height="160" rx="7" fill="#222" stroke="${OL}"/><rect x="244" y="126" width="208" height="140" fill="#fff"/><rect x="244" y="126" width="208" height="20" fill="#2a5d8f"/>${T(252,140,["EHR · Progress note"],10.5,{fill:'#fff',w:700})}${T(252,164,["Client: Jake Miller","DOB: 07/02/1961","Dx: Dysphagia","Session 4: nectar-thick","liquids w/ chin tuck..."],11)}<path d="M244 126 H340 L290 266 H244Z" fill="url(#gGlare)"/><circle cx="348" cy="272" r="1.6" fill="#6de08f"/><rect x="336" y="278" width="24" height="12" fill="#333"/><path d="M318 290 h60 l-4 -4 h-52z" fill="#333"/>`)}
+ ${H('v-sticky','Sticky note on the monitor',`<g transform="rotate(7 450 150)"><rect x="413" y="125" width="86" height="54" fill="#000" opacity=".15" transform="translate(2 2)"/><rect x="413" y="125" width="86" height="54" fill="#ffe66d"/><rect x="413" y="125" width="86" height="10" fill="#f3d54a"/>${T(419,149,["pw:","Dawgs2026!"],11.5,{w:700})}</g>`)}
+ <ellipse cx="300" cy="462" rx="56" ry="7" fill="#000" opacity=".2" filter="url(#soft)"/><rect x="258" y="290" width="84" height="70" rx="12" fill="#2f3540" stroke="${OL}"/><rect x="264" y="296" width="72" height="58" rx="9" fill="#3d4652"/><rect x="264" y="296" width="72" height="58" rx="9" fill="url(#gShade)"/><rect x="250" y="358" width="100" height="16" rx="7" fill="#2a3038" stroke="${OL}"/><rect x="295" y="374" width="10" height="40" fill="#8f979f"/><path d="M256 424 L300 412 L344 424 M300 412 V428" stroke="#30363d" stroke-width="6" stroke-linecap="round" fill="none"/>${[256,344,300].map(v=>`<circle cx="${v}" cy="${v===300?430:426}" r="5" fill="#1d2126"/>`).join('')}
+ ${H('v-bag','Tote bag on the chair',`<g transform="rotate(-6 300 300)"><path d="M250 262 h30 l6 6 h52 v72 h-88z" fill="#e8c77a" stroke="${OL}"/><rect x="256" y="270" width="76" height="68" fill="#fff" stroke="#ccc"/>${T(261,284,["SESSION DATA"],9,{w:700})}${T(261,298,["Mia Chen, age 4"],8.6,{fill:'#1f3f9a'})}${T(261,312,["/k/ words:"],8.2,{fill:'#1f3f9a'})}${T(261,324,["✓✓✗✓✓✓✗✓"],8.6,{fill:'#1f3f9a'})}</g><path d="M250 338 Q246 228 300 226 Q356 228 350 338" fill="none" stroke="#8e3b28" stroke-width="6" stroke-linecap="round"/><path d="M250 338 Q246 228 300 226 Q356 228 350 338" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.5"/><path d="M246 334 H354 L362 394 Q300 404 238 394Z" fill="#b5523b" stroke="${OL}"/><path d="M246 334 H354 L362 394 Q300 404 238 394Z" fill="url(#gShade)"/><path d="M250 342 H350" stroke="rgba(255,255,255,.28)" stroke-width="2" stroke-dasharray="4 3"/><rect x="288" y="356" width="24" height="15" rx="3" fill="#d4a63a" stroke="${OL}"/><circle cx="372" cy="388" r="6" fill="none" stroke="#b8bcc2" stroke-width="2.5"/><path d="M376 392 l10 8 l3 -3 m-6 0 l3 -3" stroke="#b8bcc2" stroke-width="3" fill="none"/><rect x="360" y="390" width="12" height="16" rx="3" fill="#2f3540"/>`)}
+ <rect x="590" y="42" width="190" height="44" rx="5" fill="#fff" stroke="${OL}"/>${T(685,61,["Shared printer"],13,{a:'middle',w:700})}${T(685,77,["Please pick up printouts promptly"],9.5,{a:'middle',fill:'#555'})}
+ ${H('v-printer','Shared printer',`<ellipse cx="690" cy="400" rx="96" ry="7" fill="#000" opacity=".15" filter="url(#soft)"/><rect x="600" y="300" width="180" height="12" fill="#6a4c33" stroke="${OL}"/><rect x="606" y="312" width="8" height="86" fill="#5d4330"/><rect x="766" y="312" width="8" height="86" fill="#5d4330"/><rect x="620" y="312" width="140" height="10" fill="#4d3828"/>
+  <path d="M614 172 H766 L760 160 H620Z" fill="#c4c8cd" stroke="${OL}"/><rect x="612" y="172" width="156" height="128" rx="8" fill="#e5e8eb" stroke="${OL}"/><rect x="612" y="172" width="156" height="128" rx="8" fill="url(#gShade)"/><rect x="630" y="160" width="100" height="5" rx="2" fill="#555b62"/>
+  <rect x="738" y="180" width="24" height="16" rx="2" fill="#1d3b52"/><rect x="740" y="182" width="20" height="12" fill="#7fd0f0" opacity=".85"/><circle cx="743" cy="204" r="3" fill="#3fbf6f"/><circle cx="752" cy="204" r="3" fill="#9aa0a6"/><circle cx="761" cy="204" r="3" fill="#ba0c2f"/>
+  <rect x="622" y="206" width="110" height="7" rx="3" fill="#3a3f45"/>
+  <g transform="rotate(4 676 210)"><rect x="626" y="208" width="104" height="70" fill="#000" opacity=".12" transform="translate(2 3)"/><rect x="626" y="208" width="104" height="70" fill="#fff" stroke="#bbb"/>${T(632,222,["EVALUATION REPORT"],8.5,{w:700})}${T(632,234,["Client: Liam O'Neal","DOB: 11/30/2019"],8)}${lines(632,250,90,3,7,'#cfc9bf')}</g>
+  <rect x="624" y="262" width="132" height="30" rx="4" fill="#d3d7db" stroke="${OL}"/><rect x="664" y="272" width="52" height="7" rx="3" fill="#8f969d"/><path d="M628 264 h124" stroke="#fff" stroke-width="2" stroke-dasharray="2 2" opacity=".8"/>`)}
+ ${H('ok-shred','Gray bin with a slot',`<ellipse cx="736" cy="482" rx="50" ry="6" fill="#000" opacity=".2" filter="url(#soft)"/><rect x="690" y="372" width="92" height="108" rx="6" fill="#3f464f" stroke="${OL}"/><rect x="690" y="372" width="92" height="108" rx="6" fill="url(#gShade)"/><rect x="708" y="382" width="56" height="6" rx="2" fill="#111"/><rect x="726" y="396" width="20" height="10" rx="2" fill="#c9ced3"/>${T(736,428,["LOCKED","SHRED BIN","Confidential"],9.5,{fill:'#fff',a:'middle',w:700})}`)}`},
+ items:[
+ {id:'v-screen',k:'v',title:'Unlocked, unattended workstation',why:'The record is open, showing name, date of birth and diagnosis, and nobody is at the desk. The HIPAA Security Rule calls for access controls such as automatic logoff.',fix:'Lock the screen every time you step away (Windows+L, or Control+Command+Q on a Mac).'},
+ {id:'v-sticky',k:'v',title:'Password on a sticky note',why:'Anyone can log in as this clinician, and every record they open would be logged under the clinician\'s name.',fix:'Never write down or share passwords. Use the password manager your organization approves.'},
+ {id:'v-bag',k:'v',title:'Client session data packed to take home',why:'A child\'s name and session data are tucked into a personal tote bag. Most clinics don\'t allow client records to leave the building without approval, and if the bag is lost or stolen, that\'s a reportable breach.',fix:'Leave client records at the clinic. If you need to work remotely, use the clinic\'s approved, secure systems.'},
+ {id:'v-printer',k:'v',title:'Report left at a shared printer',why:'Anyone walking by can read or take this client\'s evaluation report.',fix:'Pick up printouts right away, or use secure-release printing that waits for your badge or PIN.'},
+ {id:'ok-shred',k:'ok',title:'Locked shred bin',why:'This is the right way to get rid of paper with PHI on it. Locked bins keep documents secure until they\'re destroyed.'},
+ {id:'ok-laptop',k:'ok',title:'Locked laptop',why:'The screen is locked and requires a PIN. That\'s exactly what you want when a device is left unattended.'}]},
+
+{name:'Email & social media',intro:'The staff break room at lunchtime.',
+ draw:()=>{
+ const tiles=Array.from({length:10},(_,i)=>`<path d="M${-120+i*110} 500 L${-10+i*90} 334" stroke="rgba(80,60,30,.1)" stroke-width="1.5"/>`).join('')+[354,384,420,464].map(y=>`<path d="M0 ${y} H800" stroke="rgba(80,60,30,.1)" stroke-width="1.5"/>`).join('');
+ const pin=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="4" fill="${c}" stroke="${OL}"/><circle cx="${x-1}" cy="${y-1}" r="1.2" fill="#fff" opacity=".6"/>`;
+ return `${DEFS}<defs><clipPath id="cpPhoto"><rect x="597" y="64" width="168" height="140"/></clipPath><linearGradient id="gBreak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4ead9"/><stop offset="1" stop-color="#e6d8bf"/></linearGradient></defs>
+ <rect width="800" height="334" fill="url(#gBreak)"/><rect y="334" width="800" height="166" fill="url(#gFloor)"/>${tiles}<rect y="326" width="800" height="9" fill="#9c8b70"/><rect y="326" width="800" height="2" fill="#fff" opacity=".25"/>
+ <rect x="412" y="10" width="152" height="230" rx="4" fill="#8a6440" stroke="${OL}"/><rect x="418" y="16" width="140" height="218" fill="#c9a06b"/><rect x="418" y="16" width="140" height="218" fill="url(#gShade)"/>
+ ${H('ok-post','Flyer on the bulletin board',`<rect x="424" y="24" width="128" height="156" fill="#000" opacity=".15" transform="translate(2 2)"/><rect x="424" y="24" width="128" height="156" fill="#fff"/><rect x="424" y="24" width="128" height="54" fill="#24505e"/>${T(488,42,["May is Better","Hearing &amp; Speech","Month!"],10.5,{fill:'#fff',a:'middle',w:700})}${T(431,96,["Wondering about","your child's speech","or hearing? Call us","to schedule a","screening."],10)}${T(488,172,["Speech &amp; Hearing Clinic"],8.5,{a:'middle',w:700,fill:'#24505e'})}${pin(488,28,'#ba0c2f')}`)}
+ <g transform="rotate(3 488 208)"><rect x="436" y="188" width="104" height="40" fill="#ffe66d" stroke="${OL}"/>${T(444,204,["Staff meeting","Thu 12:00"],9.5,{w:700})}</g>${pin(488,190,'#2a7de1')}
+ <ellipse cx="488" cy="492" rx="50" ry="6" fill="#000" opacity=".18" filter="url(#soft)"/><path d="M458 262 q0 -14 30 -14 q30 0 30 14 v58 q0 10 -30 10 q-30 0 -30 -10z" fill="#bfe3f4" stroke="${OL}"/><path d="M466 268 v50" stroke="#fff" stroke-width="5" opacity=".5"/><rect x="480" y="242" width="16" height="10" rx="2" fill="#2a7de1"/><rect x="452" y="328" width="72" height="164" rx="6" fill="#f2f3f5" stroke="${OL}"/><rect x="452" y="328" width="72" height="164" rx="6" fill="url(#gShade)"/><rect x="470" y="346" width="36" height="40" rx="4" fill="#d9dde2"/><rect x="474" y="352" width="10" height="9" rx="2" fill="#2a7de1"/><rect x="492" y="352" width="10" height="9" rx="2" fill="#ba0c2f"/><rect x="474" y="378" width="28" height="4" fill="#9aa0a7"/>
+ ${H('v-email','Laptop with an email draft',`<ellipse cx="202" cy="306" rx="196" ry="6" fill="#000" opacity=".15" filter="url(#soft)"/><rect x="12" y="10" width="380" height="282" rx="10" fill="#2b2f36" stroke="${OL}"/><rect x="22" y="20" width="360" height="262" fill="#fff"/><rect x="22" y="20" width="360" height="28" fill="#e6e9ee"/><circle cx="35" cy="34" r="4.5" fill="#ff6159"/><circle cx="49" cy="34" r="4.5" fill="#ffbd2e"/><circle cx="63" cy="34" r="4.5" fill="#28c840"/>${T(202,39,["New message"],13,{a:'middle',w:700})}${T(32,74,["To:  kpatel@gmail.com; mruiz52@yahoo.com;"],14)}${T(60,94,["dkim@outlook.com; tbrooks@gmail.com"],14)}<path d="M32 106 H372 M32 146 H372" stroke="#e1e4e8" stroke-width="1.5"/>${T(32,131,["Subject: Spring stuttering group starts Monday!"],13,{w:700})}${T(32,174,["Hi families! Our stuttering therapy group","meets Mondays at 4:00. See you there!"],14)}<rect x="32" y="236" width="86" height="32" rx="7" fill="#2a5d8f"/>${T(75,257,["Send"],14,{fill:'#fff',a:'middle',w:700})}<path d="M22 20 H150 L70 282 H22Z" fill="url(#gGlare)"/><path d="M0 292 H404 L414 306 H-10Z" fill="#c4c9cf" stroke="${OL}"/><rect x="176" y="294" width="52" height="4" rx="2" fill="#9aa0a7"/>`)}
+ ${H('v-review','Tablet showing online reviews',`<ellipse cx="146" cy="490" rx="134" ry="6" fill="#000" opacity=".15" filter="url(#soft)"/><rect x="12" y="318" width="268" height="168" rx="12" fill="#222" stroke="${OL}"/><rect x="22" y="328" width="248" height="148" fill="#fff"/>${T(30,346,["Reviews"],12,{w:700})}${T(30,366,["★★★★★"],13,{fill:'#d99a00'})}${T(104,366,["Maria G."],12,{w:700})}${T(30,384,["“The therapists here are wonderful!”"],11)}<rect x="30" y="394" width="232" height="76" rx="7" fill="#f1f3f6"/>${T(40,412,["Response from the owner"],10.5,{w:700})}${T(40,430,["Thank you, Maria! We're thrilled","Diego's stuttering has improved so","much since May!"],11)}<path d="M22 328 H120 L70 476 H22Z" fill="url(#gGlare)"/>`)}
+ ${H('ok-text','Phone showing a text message',`<ellipse cx="345" cy="490" rx="52" ry="5" fill="#000" opacity=".15" filter="url(#soft)"/><rect x="292" y="318" width="110" height="170" rx="15" fill="#111" stroke="${OL}"/><rect x="299" y="334" width="96" height="144" rx="5" fill="#fff"/><rect x="331" y="323" width="32" height="5" rx="2.5" fill="#333"/>${T(347,350,["Clinic"],10.5,{a:'middle',w:700})}<rect x="304" y="358" width="86" height="96" rx="10" fill="#e9ecef"/>${T(311,374,["Reminder: You","have an appt","Tue at 3:00 PM","at the Speech &amp;","Hearing Clinic.","Reply C to","confirm."],9.2)}<path d="M299 334 H340 L315 478 H299Z" fill="url(#gGlare)"/>`)}
+ <rect x="704" y="372" width="72" height="80" rx="10" fill="#4f6b84" stroke="${OL}"/><rect x="708" y="376" width="64" height="72" rx="8" fill="url(#gShade)"/><rect x="698" y="444" width="84" height="12" rx="5" fill="#46607a" stroke="${OL}"/><rect x="704" y="456" width="5" height="40" fill="#8f979f"/><rect x="771" y="456" width="5" height="40" fill="#8f979f"/>
+ ${H('v-social','Clinician looking at a social media post on her phone',P2(740,366,{s:.85,seat:1,shirt:'#3a8295',pants:'#3a8295',top:'scrub',hs:'long',hair:'#4a2f1d',skin:'#f1cfae',arms:'phone',badge:1,look:-1})+`<path d="M692 334 L734 402 L708 334Z" fill="#fff" stroke="#2b2d31" stroke-width="2" stroke-linejoin="round"/><rect x="570" y="8" width="222" height="328" rx="18" fill="#fff" stroke="#2b2d31" stroke-width="2"/><rect x="694" y="332" width="12" height="6" fill="#fff"/>
+  <rect x="588" y="16" width="186" height="312" rx="22" fill="#111"/><rect x="597" y="32" width="168" height="282" rx="7" fill="#fff"/><rect x="664" y="21" width="36" height="6" rx="3" fill="#333"/>
+  <circle cx="612" cy="48" r="10" fill="#f1cfae" stroke="#e0245e" stroke-width="2.5"/>${T(629,52,["slp.sarah"],11,{w:700})}${T(757,52,["•••"],10,{a:'end'})}
+  <g clip-path="url(#cpPhoto)"><rect x="597" y="64" width="168" height="140" fill="#dbe7ec"/><rect x="597" y="150" width="168" height="54" fill="#c3d6df"/><rect x="608" y="72" width="90" height="52" fill="#fff" stroke="#8a9aa3" stroke-width="2.5"/>${lines(616,82,64,3,10,'#9bb3d6')}<rect x="714" y="94" width="52" height="7" fill="#9a683c"/><rect x="719" y="78" width="10" height="16" fill="#d6453d"/><rect x="732" y="84" width="10" height="10" fill="#3aa36b"/><rect x="745" y="80" width="10" height="14" fill="#f2b705"/>${P2(681,126,{s:.95,shirt:'#3a7bd5',pants:'#5a5550',hs:'short',hair:'#3a2a1e',skin:'#e0ae86',arms:'lap',dino:1})}<rect x="597" y="182" width="168" height="22" fill="#c48d5a"/><rect x="597" y="182" width="168" height="4" fill="#fff" opacity=".3"/><rect x="654" y="164" width="40" height="17" rx="4" fill="#d6453d" stroke="${OL}"/><rect x="683" y="153" width="14" height="13" rx="2" fill="#d6453d" stroke="${OL}"/><rect x="686" y="156" width="8" height="6" fill="#bfe0f2"/><circle cx="664" cy="182" r="5" fill="#333"/><circle cx="687" cy="182" r="5" fill="#333"/></g>
+  <path d="M612 228 l-6.5 -6.5 a4 4 0 0 1 6.5 -5 a4 4 0 0 1 6.5 5z" fill="#e0245e"/><path d="M628 217 h13 v9 h-8 l-4 4 v-4 h-1z" fill="none" stroke="#333" stroke-width="1.6"/><path d="M650 216 l13 5 -13 5 2.5 -5z" fill="none" stroke="#333" stroke-width="1.6"/>
+  ${T(604,250,["128 likes"],11,{w:700})}${T(604,268,["This little guy said 'truck'","for the first time today!!","#SLPlife #speechtherapy"],10)}${T(604,307,["2 hours ago"],8.5,{fill:'#888'})}`)}`},
+ items:[
+ {id:'v-email',k:'v',title:'Group email that exposes every family',why:'Every recipient can see the other families\' email addresses, and the subject line tells them all that everyone on the list is in stuttering therapy.',fix:'Use BCC or send individual messages through the clinic\'s approved system, and keep diagnoses out of subject lines.'},
+ {id:'v-review',k:'v',title:'Review reply that confirms a client',why:'Even when a client posts publicly, the clinic can\'t confirm that someone is a client or share details about their care without written authorization. Federal regulators have fined practices for replies like this one.',fix:'Reply generically: "Thank you for your kind words! We\'re always happy to talk. Please call our office."'},
+ {id:'v-social',k:'v',title:'Client photo on a personal account',why:'Sarah posted a photo of Leo, one of her clients, at the therapy table. Even without his name, his face plus details about his therapy identify him as a client. Posting it requires his parent\'s written authorization, and many clinics prohibit posting clients on personal accounts at all.',fix:'Don\'t post about clients. Client stories belong only on official clinic channels, and only with signed authorization.'},
+ {id:'ok-text',k:'ok',title:'Appointment reminder text',why:'HIPAA permits appointment reminders. This one gives only the time and the clinic, not the reason for the visit. Clients can also ask to be contacted in a different way.'},
+ {id:'ok-post',k:'ok',title:'General educational flyer',why:'It mentions no clients, just public health information from the clinic. No problem.'}]}
+];
+
+const found=new Set(),rev=new Set(),checked=new Set();
+let cur=0;
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+const vio=s=>s.items.filter(i=>i.k==='v');
+const done=s=>vio(s).filter(i=>found.has(i.id)||rev.has(i.id)).length;
+const total=S.reduce((a,s)=>a+vio(s).length,0);
+
+function tabs(){
+  $('tabs').innerHTML=S.map((s,i)=>`<button data-i="${i}" aria-current="${i===cur&&$('results').hidden}">${s.name}<span class="n">${done(s)}/${vio(s).length}</span></button>`).join('')+`<button data-i="r" aria-current="${!$('results').hidden}">Results</button>`;
+}
+function render(){
+  const s=S[cur];
+  stage.innerHTML=`<svg viewBox="0 0 800 500" role="group" aria-label="${s.name} scene">${s.draw()}<g id="marks" pointer-events="none"></g></svg>`;
+  $('sname').textContent=s.name;$('sintro').textContent=s.intro;
+  $('fb').innerHTML='<p>Your notes on each item will appear here.</p>';
+  $('hint').textContent='Click anything in the scene that looks like a privacy problem.';
+  marks();panel();tabs();
+}
+function marks(){
+  const s=S[cur],g=stage.querySelector('#marks');if(!g)return;let h='';
+  s.items.forEach(it=>{
+    const st=found.has(it.id)?'f':rev.has(it.id)?'r':checked.has(it.id)?'o':'';if(!st)return;
+    const el=stage.querySelector(`[data-id="${it.id}"]`);if(!el)return;
+    const b=el.getBBox(),p=8,c=st==='f'?'#ba0c2f':st==='r'?'#c77700':'#1f8fb3';
+    const bx=b.x-p,by=b.y-p,bw=b.width+2*p,bh=b.height+2*p,cx=Math.max(16,Math.min(784,bx+bw)),cy=Math.max(16,by);
+    h+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="12" fill="none" stroke="${c}" stroke-width="4" ${st==='r'?'stroke-dasharray="10 6"':''}/><circle cx="${cx}" cy="${cy}" r="14" fill="${c}" stroke="#fff" stroke-width="2"/>`+
+      (st==='o'?`<path d="M${cx-6} ${cy} l4 5 l8 -10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`:`<path d="M${cx-5} ${cy-5} l10 10 M${cx+5} ${cy-5} l-10 10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`);
+  });
+  g.innerHTML=h;
+}
+function panel(){
+  const s=S[cur],n=done(s),t=vio(s).length;
+  $('cnt').textContent=n;$('tot').textContent=t;$('bar').style.width=(n/t*100)+'%';
+  $('reveal').disabled=n===t;
+  $('next').textContent=cur===S.length-1?'See my results':'Next room';
+}
+function show(it,how){
+  const tag=how==='r'?'<span class="tag rv">Missed</span>':it.k==='v'?'<span class="tag">Violation</span>':'<span class="tag ok">Not a violation</span>';
+  $('fb').innerHTML=`${tag}<h3>${it.title}</h3><p>${it.why}</p>${it.fix?`<p><b>Better practice:</b> ${it.fix}</p>`:''}`;
+}
+function pick(id){
+  const s=S[cur],it=s.items.find(i=>i.id===id);if(!it)return;
+  if(it.k==='v'){if(!rev.has(id))found.add(id)}else checked.add(id);
+  show(it,rev.has(id)?'r':'');
+  const n=done(s),t=vio(s).length;
+  $('hint').textContent=it.k==='v'?(n===t?'You found every violation in this room. Nice work!':`${t-n} more to find in this room.`):'Good to check. That one is fine.';
+  marks();panel();tabs();
+}
+stage.addEventListener('click',e=>{
+  const g=e.target.closest('.hs');
+  if(g)pick(g.dataset.id);else $('hint').textContent='Nothing privacy-related there. Keep looking.';
+});
+stage.addEventListener('keydown',e=>{
+  const g=e.target.closest&&e.target.closest('.hs');
+  if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.id)}
+});
+$('reveal').addEventListener('click',()=>{
+  const s=S[cur],left=vio(s).filter(i=>!found.has(i.id)&&!rev.has(i.id));
+  left.forEach(i=>rev.add(i.id));
+  $('fb').innerHTML=`<span class="tag rv">Missed</span><h3>${left.length===1?'One item you missed':left.length+' items you missed'}</h3>`+left.map(i=>`<p><b>${i.title}.</b> ${i.why}</p>`).join('');
+  $('hint').textContent='Missed items are outlined with dashes. Click any of them to see the better practice.';
+  marks();panel();tabs();
+});
+$('next').addEventListener('click',()=>{if(cur<S.length-1){cur++;render();window.scrollTo({top:$('tabs').offsetTop,behavior:'smooth'})}else results()});
+$('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.i==='r'){results();return}
+  cur=+b.dataset.i;$('results').hidden=true;$('game').hidden=false;render();
+});
+
+const dog=`<svg viewBox="0 0 140 140" width="150" aria-hidden="true"><circle cx="70" cy="70" r="66" fill="#ba0c2f"/><path d="M24 50 L36 20 L52 42Z M116 50 L104 20 L88 42Z" fill="#6b4a33"/><ellipse cx="70" cy="74" rx="46" ry="40" fill="#ecdcc8"/><ellipse cx="70" cy="92" rx="30" ry="20" fill="#fbf4ea"/><circle cx="53" cy="64" r="6" fill="#222"/><circle cx="87" cy="64" r="6" fill="#222"/><circle cx="55" cy="62" r="2" fill="#fff"/><circle cx="89" cy="62" r="2" fill="#fff"/><ellipse cx="70" cy="80" rx="11" ry="7" fill="#2b2b2b"/><path d="M58 96 Q70 106 82 96" fill="none" stroke="#2b2b2b" stroke-width="3" stroke-linecap="round"/><path d="M64 101 Q70 114 76 101Z" fill="#e8798c"/><path d="M40 112 Q70 128 100 112 L96 124 Q70 136 44 124Z" fill="#2b2d31"/><circle cx="70" cy="124" r="7" fill="#f2c14e"/></svg>`;
+
+function results(){
+  $('game').hidden=true;const r=$('results');r.hidden=false;tabs();
+  const self=found.size,checks=[...checked].length;
+  const verdict=self===total?'Privacy pro!':self>=total*.75?'Sharp eyes!':self>=total*.5?'Good start':'Keep practicing';
+  const msg=self===total?'You caught every violation on your own. This bulldog approves.':self>=total*.75?'You caught most of the risks. Review the ones you missed below.':'Privacy risks hide in everyday routines. Review the missed items, then try the rooms again.';
+  r.innerHTML=`<div class="res-top">${dog}<div><h2>${verdict}</h2><p class="big">${self} / ${total}</p><p>${msg} You also checked ${checks} of ${S.reduce((a,s)=>a+s.items.length,0)-total} safe practices.</p><div class="btns"><button class="btn" id="again">Play again</button></div></div></div>
+  <div class="cols">${S.map(s=>`<section><h3>${s.name}</h3><ul>${vio(s).map(i=>`<li>${found.has(i.id)?i.title:`<span class="miss">Missed:</span> ${i.title}`}</li>`).join('')}</ul></section>`).join('')}
+  <section><h3>Key takeaways</h3><ul><li><b>Minimum necessary:</b> share only what the task requires.</li><li><b>Reasonable safeguards:</b> screens, voices, paper and devices all need protecting.</li><li>Some incidental disclosures, like calling a name, are allowed.</li><li>Posts, reviews and marketing need <b>written authorization</b>.</li><li>Lock screens, encrypt devices and shred paper.</li></ul></section></div>`;
+  $('again').addEventListener('click',()=>{found.clear();rev.clear();checked.clear();cur=0;r.hidden=true;$('game').hidden=false;render()});
+  window.scrollTo({top:$('tabs').offsetTop,behavior:'smooth'});
+}
+render();
+}
+</script>
+</body>
+</html>
