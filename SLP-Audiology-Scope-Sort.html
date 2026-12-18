@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Who Does What? — Audiology, Speech-Language Pathology &amp; Collaborating Professionals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #EFEAE0;
+    --paper-card: #FBF9F4;
+    --ink: #23303D;
+    --ink-soft: #5B6673;
+    --line: #D8D1C0;
+    --audiology: #3C7A73;
+    --audiology-soft: #E4EFEC;
+    --slp: #5E4F8C;
+    --slp-soft: #E9E5F2;
+    --both: #A9822F;
+    --both-soft: #F0E7D2;
+    --collab: #B5502E;
+    --collab-soft: #F3E3DA;
+    --correct: #3C7A73;
+    --correct-soft: #E4EFEC;
+    --incorrect: #B5502E;
+    --incorrect-soft: #F3E3DA;
+    --radius: 4px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:32px 18px 60px;
+  }
+  .app{width:100%;max-width:820px;}
+
+  /* ---------- Header ---------- */
+  header{margin-bottom:28px;}
+  .eyebrow-row{display:flex;align-items:center;gap:14px;margin-bottom:6px;}
+  .waveform{flex-shrink:0;}
+  h1{
+    font-family:'Source Serif 4', serif;
+    font-weight:700;
+    font-size:clamp(28px,5vw,38px);
+    line-height:1.1;
+    margin:0 0 10px;
+    letter-spacing:-0.01em;
+  }
+  .sub{color:var(--ink-soft);font-size:15px;line-height:1.55;max-width:60ch;margin:0;}
+
+  /* ---------- Progress ---------- */
+  .progress-row{display:flex;align-items:center;gap:14px;margin:26px 0 8px;}
+  .progress-track{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--ink);width:0%;transition:width .35s ease;}
+  .progress-label,.score-label{font-size:13px;color:var(--ink-soft);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .score-label{border-left:1px solid var(--line);padding-left:14px;}
+
+  /* ---------- Card ---------- */
+  .card-stack{position:relative;min-height:200px;margin-bottom:18px;}
+  .card{
+    background:var(--paper-card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:34px 28px;
+    text-align:center;
+    box-shadow:0 1px 0 rgba(35,48,61,0.04);
+  }
+  .card-eyebrow{font-size:12px;color:var(--ink-soft);margin-bottom:14px;}
+  .card-text{
+    font-family:'Source Serif 4', serif;
+    font-size:clamp(19px,3.4vw,24px);
+    line-height:1.35;
+    font-weight:600;
+    color:var(--ink);
+  }
+
+  .feedback{margin-top:16px;border-radius:var(--radius);padding:16px 18px;font-size:14.5px;line-height:1.5;display:none;}
+  .feedback.show{display:block;}
+  .feedback.correct{background:var(--correct-soft);border:1px solid var(--correct);color:#1E3E3A;}
+  .feedback.incorrect{background:var(--incorrect-soft);border:1px solid var(--incorrect);color:#5A2A16;}
+  .feedback strong{display:block;margin-bottom:4px;font-size:15px;}
+  .feedback .extra{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed currentColor;font-size:13.5px;opacity:.9;}
+
+  /* ---------- Bins ---------- */
+  .bins{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px;}
+  .bin{
+    border:1.5px solid var(--line);
+    background:var(--paper-card);
+    border-radius:var(--radius);
+    padding:16px 10px;
+    text-align:center;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:14.5px;
+    color:var(--ink);
+    transition:transform .12s ease, border-color .12s ease, background .12s ease;
+  }
+  .bin:hover{transform:translateY(-2px);}
+  .bin:active{transform:translateY(0);}
+  .bin.audiology{border-color:var(--audiology);}
+  .bin.slp{border-color:var(--slp);}
+  .bin.both{border-color:var(--both);}
+  .bin.collab{border-color:var(--collab);}
+  .bin.audiology:hover{background:var(--audiology-soft);}
+  .bin.slp:hover{background:var(--slp-soft);}
+  .bin.both:hover{background:var(--both-soft);}
+  .bin.collab:hover{background:var(--collab-soft);}
+  .bin[disabled]{pointer-events:none;opacity:.55;}
+  .bin .bin-sub{display:block;font-weight:400;font-size:12px;color:var(--ink-soft);margin-top:3px;}
+
+  .bin.locked-correct{background:var(--correct);border-color:var(--correct);color:#fff;opacity:1;}
+  .bin.locked-correct .bin-sub{color:#E4EFEC;}
+  .bin.locked-wrong{background:var(--incorrect);border-color:var(--incorrect);color:#fff;opacity:1;}
+  .bin.locked-wrong .bin-sub{color:#F3E3DA;}
+  .bin.locked-correct::before{content:'\2713  '}
+  .bin.locked-wrong::before{content:'\2717  '}
+
+  .next-row{margin-top:18px;display:flex;justify-content:flex-end;}
+  .next-btn{
+    background:var(--ink);color:var(--paper-card);border:none;border-radius:var(--radius);
+    padding:11px 22px;font-family:'Inter',sans-serif;font-weight:600;font-size:14px;cursor:pointer;
+    opacity:0;pointer-events:none;transition:opacity .15s ease;
+  }
+  .next-btn.show{opacity:1;pointer-events:auto;}
+  .next-btn:hover{background:#101823;}
+
+  /* ---------- Legend ---------- */
+  .legend{
+    display:flex;gap:10px 18px;flex-wrap:wrap;margin-top:26px;padding-top:18px;
+    border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-soft);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0;}
+  .dot.audiology{background:var(--audiology);}
+  .dot.slp{background:var(--slp);}
+  .dot.both{background:var(--both);}
+  .dot.collab{background:var(--collab);}
+
+  /* ---------- Results ---------- */
+  .results{display:none;}
+  .results.show{display:block;}
+  .card-stack.hide,.bins.hide,.next-row.hide,.progress-row.hide{display:none;}
+  .results-hero{
+    background:var(--paper-card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:32px 28px;text-align:center;margin-bottom:24px;
+  }
+  .results-score{font-family:'Source Serif 4', serif;font-weight:700;font-size:44px;margin:0 0 4px;}
+  .results-caption{color:var(--ink-soft);font-size:14.5px;margin:0 0 18px;}
+  .retry-btn{
+    background:none;border:1.5px solid var(--ink);color:var(--ink);border-radius:var(--radius);
+    padding:10px 20px;font-family:'Inter',sans-serif;font-weight:600;font-size:14px;cursor:pointer;
+  }
+  .retry-btn:hover{background:var(--ink);color:var(--paper-card);}
+  .review-item{
+    border:1px solid var(--line);border-left-width:4px;background:var(--paper-card);
+    border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;font-size:14px;line-height:1.5;
+  }
+  .review-item.wrong{border-left-color:var(--incorrect);}
+  .review-item.right{border-left-color:var(--correct);}
+  .review-item .rtext{font-weight:600;margin-bottom:5px;}
+  .review-item .rmeta{color:var(--ink-soft);font-size:13px;}
+  .review-item .rmeta b{color:var(--ink);}
+
+  /* ---------- Play area + bulldog ---------- */
+  .play-area{display:grid;grid-template-columns:1fr 190px;gap:18px;align-items:start;}
+  .play-area .card-stack{margin-bottom:0;}
+  .dog-panel{
+    background:var(--paper-card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px 10px 12px;text-align:center;
+  }
+  .dog-panel svg{width:100%;height:auto;display:block;}
+  .dog-label{font-size:12px;color:var(--ink-soft);margin-top:6px;font-variant-numeric:tabular-nums;}
+  .dog-label b{color:var(--ink);}
+  .piece{opacity:.07;transition:opacity .6s ease, transform .6s ease;transform-origin:100px 110px;}
+  .piece.on{opacity:1;}
+  .piece.pop{animation:pop .6s ease;}
+  @keyframes pop{0%{transform:scale(.92);}60%{transform:scale(1.03);}100%{transform:scale(1);}}
+  .dog-done{
+    display:none;margin-top:8px;font-family:'Source Serif 4',serif;font-weight:700;font-size:15px;color:var(--audiology);
+  }
+  .dog-panel.complete .dog-done{display:block;}
+  .dog-panel.complete{border-color:var(--audiology);background:var(--audiology-soft);}
+  .results .dog-slot{max-width:220px;margin:0 auto 20px;}
+
+  /* ---------- References ---------- */
+  .refs{
+    margin-top:22px;background:var(--paper-card);border:1px solid var(--line);
+    border-radius:var(--radius);padding:4px 18px;font-size:13px;line-height:1.55;color:var(--ink);
+  }
+  .refs summary{cursor:pointer;font-family:'Source Serif 4',serif;font-weight:600;font-size:15px;padding:10px 0;}
+  .refs p{margin:0 0 10px;padding-left:2em;text-indent:-2em;word-break:break-word;}
+  .refs p.refs-note{padding-left:0;text-indent:0;color:var(--ink-soft);font-size:12.5px;}
+  .refs a{color:var(--audiology);}
+
+  /* ---------- Footer ---------- */
+  footer{
+    margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:12px;line-height:1.55;color:var(--ink-soft);text-align:center;
+  }
+  footer a{color:var(--ink-soft);}
+
+  @media (max-width:640px){
+    .bins{grid-template-columns:1fr 1fr;}
+    .play-area{grid-template-columns:1fr;}
+    .dog-panel{max-width:190px;margin:0 auto;order:-1;}
+  }
+  @media (max-width:400px){
+    .bins{grid-template-columns:1fr;}
+    .card{padding:26px 20px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="eyebrow-row">
+      <svg class="waveform" width="34" height="24" viewBox="0 0 34 24" fill="none" aria-hidden="true">
+        <path d="M1 12h4l3-9 4 20 4-16 3 9h4l3-6 3 6h4" stroke="#3C7A73" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="progress-label">Scope of practice</div>
+    </div>
+    <h1>Who Does What?</h1>
+    <p class="sub">Sort each responsibility into the professional who most typically performs it: audiologist, speech-language pathologist (SLP), both, or a collaborating professional such as an ENT, primary care provider, or another related professional.</p>
+  </header>
+
+  <div class="progress-row" id="progressRow">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">1 / 46</div>
+    <div class="score-label" id="scoreLabel">Score: 0</div>
+  </div>
+
+  <div class="play-area" id="playArea">
+  <div class="card-stack" id="cardStack">
+    <div class="card">
+      <div class="card-eyebrow">This professional...</div>
+      <div class="card-text" id="cardText">Loading…</div>
+    </div>
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="dog-panel" id="dogPanel" aria-label="Bulldog progress">
+    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bulldog wearing headphones">
+      <g fill="#F7F2E8" stroke="#23303D" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <!-- back leg + tail -->
+        <g class="piece" data-step="10">
+          <ellipse cx="150" cy="166" rx="20" ry="22"/>
+          <path d="M140 184 h24 a6 6 0 0 1 0 8 h-24 a6 6 0 0 1 0 -8z"/>
+          <path d="M160 124 q16 -6 12 8 q-3 7 -10 2" fill="none"/>
+        </g>
+        <!-- body -->
+        <g class="piece" data-step="1">
+          <ellipse cx="108" cy="146" rx="60" ry="38"/>
+          <path d="M120 128 q14 -6 22 4 q-6 12 -20 8z" fill="#D9B48C" stroke="none"/>
+        </g>
+        <!-- front legs -->
+        <g class="piece" data-step="2">
+          <rect x="66" y="148" width="22" height="38" rx="9"/>
+          <rect x="96" y="150" width="22" height="36" rx="9"/>
+          <path d="M62 184 h30 a5 5 0 0 1 0 9 h-30 a5 5 0 0 1 0 -9z"/>
+          <path d="M92 184 h30 a5 5 0 0 1 0 9 h-30 a5 5 0 0 1 0 -9z"/>
+        </g>
+        <!-- collar -->
+        <g class="piece" data-step="9">
+          <path d="M66 112 q34 18 68 0 l2 11 q-36 20 -72 0z" fill="#BA0C2F"/>
+          <circle cx="100" cy="132" r="6" fill="#E3B54A"/>
+        </g>
+        <!-- head -->
+        <g class="piece" data-step="3">
+          <path d="M100 42 c30 0 50 16 50 42 c0 26 -20 40 -50 40 c-30 0 -50 -14 -50 -40 c0 -26 20 -42 50 -42z"/>
+          <path d="M84 50 q16 8 32 0" fill="none" stroke-width="1.8"/>
+          <path d="M88 58 q12 5 24 0" fill="none" stroke-width="1.8"/>
+          <path d="M122 60 q16 -2 20 16 q-14 6 -22 -4z" fill="#D9B48C" stroke="none"/>
+        </g>
+        <!-- left ear -->
+        <g class="piece" data-step="4">
+          <path d="M58 60 q-10 -20 6 -22 q10 2 14 14 q-8 2 -20 8z" fill="#D9B48C"/>
+        </g>
+        <!-- right ear -->
+        <g class="piece" data-step="5">
+          <path d="M142 60 q10 -20 -6 -22 q-10 2 -14 14 q8 2 20 8z" fill="#D9B48C"/>
+        </g>
+        <!-- muzzle + nose -->
+        <g class="piece" data-step="7">
+          <ellipse cx="100" cy="98" rx="28" ry="17" fill="#FFFDF8"/>
+          <path d="M91 88 q9 -6 18 0 q0 8 -9 10 q-9 -2 -9 -10z" fill="#23303D"/>
+          <path d="M100 98 v6" fill="none"/>
+        </g>
+        <!-- mouth with underbite -->
+        <g class="piece" data-step="8">
+          <path d="M76 104 q12 14 24 4 q12 10 24 -4" fill="none"/>
+          <path d="M86 110 l3 -7 l3 7z" fill="#FFFFFF" stroke-width="1.5"/>
+          <path d="M108 110 l3 -7 l3 7z" fill="#FFFFFF" stroke-width="1.5"/>
+        </g>
+        <!-- eyes -->
+        <g class="piece" data-step="6">
+          <circle cx="82" cy="76" r="6" fill="#23303D"/>
+          <circle cx="118" cy="76" r="6" fill="#23303D"/>
+          <circle cx="84" cy="74" r="1.8" fill="#FFFFFF" stroke="none"/>
+          <circle cx="120" cy="74" r="1.8" fill="#FFFFFF" stroke="none"/>
+          <path d="M74 66 q8 -4 15 0 M111 66 q7 -4 15 0" fill="none" stroke-width="2"/>
+        </g>
+        <!-- headphones -->
+        <g class="piece" data-step="11">
+          <path d="M50 84 Q48 22 100 22 Q152 22 150 84" fill="none" stroke-width="7"/>
+          <path d="M50 84 Q48 22 100 22 Q152 22 150 84" fill="none" stroke="#3C7A73" stroke-width="3"/>
+          <rect x="38" y="70" width="18" height="30" rx="7" fill="#3C7A73"/>
+          <rect x="144" y="70" width="18" height="30" rx="7" fill="#3C7A73"/>
+        </g>
+      </g>
+    </svg>
+    <div class="dog-label" id="dogLabel"><b>0</b> / 11 pieces</div>
+    <div class="dog-done">Bulldog complete!</div>
+  </div>
+  </div>
+
+  <div class="bins" id="bins">
+    <button class="bin audiology" data-answer="audiology">
+      Audiologist
+      <span class="bin-sub">Audiology only</span>
+    </button>
+    <button class="bin slp" data-answer="slp">
+      SLP
+      <span class="bin-sub">Speech-language pathology only</span>
+    </button>
+    <button class="bin both" data-answer="both">
+      Both
+      <span class="bin-sub">Audiology &amp; SLP</span>
+    </button>
+    <button class="bin collab" data-answer="collab">
+      Collaborating professional
+      <span class="bin-sub">ENT, physician, or other</span>
+    </button>
+  </div>
+
+  <div class="next-row" id="nextRow">
+    <button class="next-btn" id="nextBtn">Next →</button>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot audiology"></i>Audiologist: diagnostic hearing &amp; balance testing, hearing technology</span>
+    <span><i class="dot slp"></i>SLP: speech, language, voice, fluency, cognition, swallowing</span>
+    <span><i class="dot both"></i>Both: shared services within both scopes</span>
+    <span><i class="dot collab"></i>Collaborating professional: medical diagnosis, surgery, medication, and other disciplines</span>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results" id="results">
+    <div class="results-hero">
+      <div class="dog-slot" id="dogSlot"></div>
+      <p class="results-score" id="finalScore">0 / 46</p>
+      <p class="results-caption" id="finalCaption">responsibilities sorted correctly</p>
+      <button class="retry-btn" id="retryBtn">Sort again</button>
+    </div>
+    <div id="reviewList"></div>
+  </div>
+
+  <details class="refs">
+    <summary>References</summary>
+    <p>American Academy of Audiology. (2026). <i>Scope of practice at a glance</i> [State comparison chart]. <a href="https://www.audiology.org/wp-content/uploads/2026/06/Scope-of-Practice-at-a-Glance.pdf" target="_blank" rel="noopener">https://www.audiology.org/wp-content/uploads/2026/06/Scope-of-Practice-at-a-Glance.pdf</a></p>
+    <p>American Speech-Language-Hearing Association. (2016). <i>Scope of practice in speech-language pathology</i> [Scope of practice]. <a href="https://www.asha.org/policy/sp2016-00343/" target="_blank" rel="noopener">https://www.asha.org/policy/sp2016-00343/</a></p>
+    <p>American Speech-Language-Hearing Association. (2018). <i>Scope of practice in audiology</i> [Scope of practice]. <a href="https://www.asha.org/policy/sp2018-00353/" target="_blank" rel="noopener">https://www.asha.org/policy/sp2018-00353/</a></p>
+    <p>American Speech-Language-Hearing Association. (2022). <i>Speech-language pathology assistant scope of practice</i> [Scope of practice]. <a href="https://www.asha.org/policy/slpa-scope-of-practice/" target="_blank" rel="noopener">https://www.asha.org/policy/slpa-scope-of-practice/</a></p>
+    <p class="refs-note">Professional association scope of practice documents describe the breadth of each profession; state licensure laws determine what is permitted in a given state. Items assigned to collaborating professionals reflect typical practice patterns for those professions.</p>
+  </details>
+
+  <footer>
+    Designed by Alison Morrison, AuD, for CMSD 6170E, University of Georgia.
+    Developed with the assistance of Claude (Anthropic).<br>
+    © 2026 Alison Morrison. Licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>.
+  </footer>
+
+</div>
+
+<script>
+const items = [
+  // ---------- Audiology ----------
+  { text: "Performs a comprehensive diagnostic hearing evaluation (pure-tone air and bone conduction, with masking)", answer: "audiology",
+    note: "Comprehensive diagnostic audiometry is a core audiology service." },
+  { text: "Establishes the audiologic diagnosis of hearing loss (type, degree, and configuration)", answer: "audiology",
+    note: "Other professionals can read an audiogram, but the audiologist establishes the audiologic diagnosis. A physician determines the medical cause." },
+  { text: "Performs diagnostic tympanometry and acoustic reflex testing", answer: "audiology",
+    note: "Diagnostic immittance testing and interpretation are within audiology practice." },
+  { text: "Conducts diagnostic otoacoustic emission (OAE) and auditory brainstem response (ABR) testing to estimate hearing sensitivity", answer: "audiology",
+    note: "Diagnostic electrophysiologic and OAE testing are audiology services, especially for infants and others who can't complete behavioral testing." },
+  { text: "Selects, fits, and verifies hearing aids (including real-ear measurements)", answer: "audiology",
+    note: "Hearing aid selection, fitting, and verification are squarely within audiology practice." },
+  { text: "Programs (“maps”) a cochlear implant", answer: "audiology",
+    note: "After surgery, the audiologist activates and programs the cochlear implant's speech processor." },
+  { text: "Takes ear impressions for earmolds or custom hearing protection", answer: "audiology",
+    note: "Ear impressions are an audiology procedure used for hearing aids, earmolds, and custom hearing protection." },
+  { text: "Evaluates and manages tinnitus", answer: "audiology",
+    note: "Audiologists assess tinnitus and provide sound therapy, devices, and counseling. A physician rules out medical causes when there are red flags." },
+  { text: "Performs vestibular (balance) testing, such as VNG or VEMP", answer: "audiology",
+    note: "Audiologists administer and interpret diagnostic vestibular tests." },
+  { text: "Diagnoses an auditory processing disorder", answer: "audiology",
+    note: "Diagnosing an auditory processing disorder is within audiology scope. SLPs often assess and treat related language skills." },
+  { text: "Recommends hearing protection and runs hearing conservation programs", answer: "audiology",
+    note: "Noise exposure monitoring and hearing conservation programs are audiology services." },
+  { text: "Assesses audiometric candidacy for a cochlear implant", answer: "audiology",
+    note: "The audiologist determines whether a patient meets audiometric criteria. Surgical candidacy is a separate medical evaluation." },
+
+  // ---------- SLP ----------
+  { text: "Evaluates and treats swallowing disorders (dysphagia), including modified barium swallow studies", answer: "slp",
+    note: "Swallowing assessment and treatment are within SLP scope." },
+  { text: "Assesses and treats articulation and phonological disorders", answer: "slp",
+    note: "Speech sound disorders are a core area of SLP practice." },
+  { text: "Treats stuttering and other fluency disorders", answer: "slp",
+    note: "Fluency assessment and treatment are within SLP scope." },
+  { text: "Provides voice therapy for voice disorders", answer: "slp",
+    note: "SLPs provide voice therapy. A physician (ENT/laryngologist) makes the medical diagnosis of any laryngeal pathology." },
+  { text: "Assesses and treats aphasia after a stroke", answer: "slp",
+    note: "Acquired language disorders such as aphasia are treated by SLPs." },
+  { text: "Treats cognitive-communication disorders after traumatic brain injury", answer: "slp",
+    note: "Cognitive-communication disorders (attention, memory, problem solving as they affect communication) are within SLP scope." },
+  { text: "Develops augmentative and alternative communication (AAC) systems", answer: "slp",
+    note: "SLPs assess for, select, and train use of AAC systems." },
+  { text: "Provides therapy for a child with a language delay or disorder", answer: "slp",
+    note: "Language assessment and intervention are core areas of SLP practice." },
+  { text: "Provides therapy for resonance disorders related to cleft palate", answer: "slp",
+    note: "SLPs treat resonance and speech issues related to cleft palate. Surgeons perform the cleft repair." },
+  { text: "Provides literacy-related intervention (reading and writing as language)", answer: "slp",
+    note: "Written language is part of language, so literacy intervention falls within SLP scope." },
+  { text: "Treats motor speech disorders, such as dysarthria and apraxia of speech", answer: "slp",
+    note: "Motor speech disorders are assessed and treated by SLPs." },
+  { text: "Supervises speech-language pathology assistants (SLPAs)", answer: "slp",
+    note: "SLPAs work under the supervision of a certified SLP. Other professions supervise support personnel in their own disciplines, but SLPA supervision belongs to the SLP." },
+
+  // ---------- Both ----------
+  { text: "Conducts a pass/refer hearing screening", answer: "both",
+    note: "Both audiologists and SLPs may conduct hearing screenings. Anyone who doesn't pass is referred for a diagnostic audiologic evaluation." },
+  { text: "Provides aural (audiologic) rehabilitation, such as auditory training and communication strategies", answer: "both",
+    note: "Aural rehabilitation is within the scope of both audiologists and SLPs." },
+  { text: "Counsels families about the impact of hearing loss on communication", answer: "both",
+    note: "Both professions counsel patients and families about communication and hearing loss." },
+  { text: "Teaches speechreading and communication repair strategies", answer: "both",
+    note: "Speechreading and communication strategy training are part of aural rehabilitation, which both professions provide." },
+  { text: "Supports children with cochlear implants or hearing aids in developing listening and spoken language", answer: "both",
+    note: "Audiologists manage the technology and auditory skills, and SLPs target speech and language. Both contribute to listening and spoken language outcomes." },
+  { text: "Participates on an interprofessional team (e.g., IEP meeting, cleft palate team, cochlear implant team)", answer: "both",
+    note: "Both professions regularly serve on interprofessional teams." },
+  { text: "Educates the public about preventing communication disorders", answer: "both",
+    note: "Prevention and public education are part of both scopes of practice." },
+  { text: "Refers patients to medical professionals when there are red flags", answer: "both",
+    note: "Both audiologists and SLPs recognize when a medical referral is needed." },
+
+  // ---------- Collaborating professional ----------
+  { text: "Prescribes antibiotics for an ear infection (otitis media)", answer: "collab",
+    note: "Prescribing medication requires a physician or other prescribing provider, such as a pediatrician, primary care provider, or ENT." },
+  { text: "Surgically places pressure-equalization (PE) tubes", answer: "collab",
+    note: "PE tube placement is a surgical procedure performed by an otolaryngologist (ENT)." },
+  { text: "Surgically implants a cochlear implant", answer: "collab",
+    note: "Implantation is surgery performed by an otolaryngologist (often an otologist/neurotologist). The audiologist programs the device afterward." },
+  { text: "Performs a stapedectomy for otosclerosis", answer: "collab",
+    note: "Middle ear surgery is performed by an otolaryngologist (otologist)." },
+  { text: "Prescribes steroids for sudden sensorineural hearing loss", answer: "collab",
+    note: "Medication must be prescribed by a physician, typically an ENT. Sudden hearing loss is a medical emergency that requires prompt referral." },
+  { text: "Orders an MRI to rule out a vestibular schwannoma", answer: "collab",
+    note: "Ordering imaging has traditionally been the role of a physician, such as an ENT.",
+    extra: "Note: Some states now allow audiologists to order imaging, so the answer can depend on state law." },
+  { text: "Medically diagnoses vocal fold nodules or laryngeal cancer", answer: "collab",
+    note: "Medical diagnosis of laryngeal pathology is made by an otolaryngologist (laryngologist). The SLP then provides voice therapy when appropriate." },
+  { text: "Surgically repairs a cleft palate", answer: "collab",
+    note: "Cleft palate repair is performed by a plastic or craniofacial surgeon." },
+  { text: "Orders and interprets genetic testing for hearing loss", answer: "collab",
+    note: "Genetic testing is handled by a geneticist or genetic counselor." },
+  { text: "Diagnoses and treats reflux affecting the voice or swallow", answer: "collab",
+    note: "Reflux is diagnosed and medically treated by a physician, such as a gastroenterologist or ENT." },
+  { text: "Diagnoses a stroke or neurodegenerative disease", answer: "collab",
+    note: "Medical diagnosis of neurological disease is made by a physician, typically a neurologist." },
+  { text: "Provides medical clearance before a hearing aid fitting when red flags are present", answer: "collab",
+    note: "Ruling out medical causes is a physician's determination. Audiologists identify the red flags and refer." },
+  { text: "Provides psychotherapy for depression or anxiety related to hearing loss", answer: "collab",
+    note: "Audiologists and SLPs offer counseling about communication, but mental health treatment is provided by a psychologist or licensed counselor." },
+  { text: "Provides fine-motor or sensory-integration therapy", answer: "collab",
+    note: "Fine-motor and sensory-integration therapy is provided by an occupational therapist." }
+];
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+let deck = shuffle(items);
+let idx = 0, score = 0, answered = false, missed = [];
+
+const $ = id => document.getElementById(id);
+const cardText = $('cardText'), feedback = $('feedback'), bins = document.querySelectorAll('.bin');
+const progressFill = $('progressFill'), progressLabel = $('progressLabel'), scoreLabel = $('scoreLabel');
+const nextBtn = $('nextBtn'), cardStack = $('cardStack'), binsWrap = $('bins'), nextRow = $('nextRow');
+const results = $('results'), finalScore = $('finalScore'), finalCaption = $('finalCaption');
+const reviewList = $('reviewList'), retryBtn = $('retryBtn'), progressRow = $('progressRow');
+
+const labelFor = {
+  audiology: "Audiologist",
+  slp: "Speech-language pathologist",
+  both: "Both audiology and SLP",
+  collab: "Collaborating professional"
+};
+
+// ---------- Bulldog progress ----------
+const TARGET = 44;                       // correct answers needed for a complete bulldog
+const dogPanel = $('dogPanel'), dogLabel = $('dogLabel'), dogSlot = $('dogSlot'), playArea = $('playArea');
+const pieces = Array.from(document.querySelectorAll('.piece'))
+  .sort((a,b) => a.dataset.step - b.dataset.step);
+const PIECES = pieces.length;
+let shown = 0;
+
+function updateDog(animate){
+  const target = Math.min(PIECES, Math.floor(score * PIECES / TARGET));
+  pieces.forEach((p,i) => {
+    const on = i < target;
+    p.classList.toggle('on', on);
+    if(animate && on && i >= shown){
+      p.classList.remove('pop'); void p.getBBox(); p.classList.add('pop');
+    }
+  });
+  shown = target;
+  dogLabel.innerHTML = '<b>' + target + '</b> / ' + PIECES + ' pieces';
+  dogPanel.classList.toggle('complete', score >= TARGET);
+}
+
+function noteHTML(item){
+  return item.note + (item.extra ? '<span class="extra">' + item.extra + '</span>' : '');
+}
+
+function renderCard(){
+  answered = false;
+  feedback.className = 'feedback';
+  feedback.innerHTML = '';
+  nextBtn.classList.remove('show');
+  bins.forEach(b => { b.disabled = false; b.classList.remove('locked-correct','locked-wrong'); });
+  const item = deck[idx];
+  cardText.textContent = item.text;
+  progressFill.style.width = (idx/deck.length*100) + '%';
+  progressLabel.textContent = (idx+1) + ' / ' + deck.length;
+  scoreLabel.textContent = 'Score: ' + score;
+}
+
+function handleBinClick(e){
+  if(answered) return;
+  const chosen = e.currentTarget.dataset.answer;
+  const item = deck[idx];
+  answered = true;
+  bins.forEach(b => b.disabled = true);
+
+  if(chosen === item.answer){
+    score++;
+    e.currentTarget.classList.add('locked-correct');
+    feedback.className = 'feedback correct show';
+    feedback.innerHTML = '<strong>Correct: ' + labelFor[item.answer] + '</strong>' + noteHTML(item);
+  } else {
+    e.currentTarget.classList.add('locked-wrong');
+    const correctBin = document.querySelector('.bin[data-answer="'+item.answer+'"]');
+    if(correctBin) correctBin.classList.add('locked-correct');
+    feedback.className = 'feedback incorrect show';
+    feedback.innerHTML = '<strong>Not quite. The answer is ' + labelFor[item.answer] + '.</strong>' + noteHTML(item);
+    missed.push(item);
+  }
+  scoreLabel.textContent = 'Score: ' + score;
+  updateDog(true);
+  nextBtn.classList.add('show');
+  nextBtn.focus({preventScroll:true});
+}
+
+nextBtn.addEventListener('click', () => {
+  idx++;
+  if(idx >= deck.length) showResults(); else renderCard();
+});
+bins.forEach(b => b.addEventListener('click', handleBinClick));
+
+function showResults(){
+  progressFill.style.width = '100%';
+  [cardStack, binsWrap, nextRow, progressRow].forEach(el => el.classList.add('hide'));
+  results.classList.add('show');
+  dogSlot.appendChild(dogPanel);
+
+  finalScore.textContent = score + ' / ' + deck.length;
+  const pct = Math.round((score/deck.length)*100);
+  finalCaption.textContent = 'responsibilities sorted correctly (' + pct + '%)';
+
+  reviewList.innerHTML = '';
+  if(missed.length === 0){
+    const div = document.createElement('div');
+    div.className = 'review-item right';
+    div.innerHTML = '<div class="rtext">Clean sweep: every item sorted correctly.</div><div class="rmeta">Nice command of who does what across audiology, SLP, and collaborating professionals.</div>';
+    reviewList.appendChild(div);
+  } else {
+    const heading = document.createElement('p');
+    heading.style.cssText = 'font-family:"Source Serif 4", serif; font-weight:600; font-size:17px; margin:0 0 12px;';
+    heading.textContent = 'Worth a second look';
+    reviewList.appendChild(heading);
+    missed.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'review-item wrong';
+      div.innerHTML = '<div class="rtext">' + item.text + '</div><div class="rmeta">Correct answer: <b>' +
+        labelFor[item.answer] + '</b>. ' + item.note + (item.extra ? ' ' + item.extra : '') + '</div>';
+      reviewList.appendChild(div);
+    });
+  }
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+retryBtn.addEventListener('click', () => {
+  deck = shuffle(items);
+  idx = 0; score = 0; missed = []; shown = 0;
+  playArea.appendChild(dogPanel);
+  updateDog(false);
+  results.classList.remove('show');
+  [cardStack, binsWrap, nextRow, progressRow].forEach(el => el.classList.remove('hide'));
+  renderCard();
+});
+
+updateDog(false);
+renderCard();
+</script>
+</body>
+</html>
